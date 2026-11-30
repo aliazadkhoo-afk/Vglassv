@@ -29,18 +29,15 @@ jobs:
         run: |
           go install github.com/sagernet/gomobile/cmd/gomobile@v0.1.12
           gomobile init
-        env:
-          ANDROID_NDK_HOME: ${{ env.ANDROID_HOME }}/ndk/25.0.8775105
 
       - name: Build vglasscore AAR
         run: |
+          export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/25.0.8775105"
+          ls "$ANDROID_NDK_HOME" && test -f "$ANDROID_NDK_HOME/meta/platforms.json"
           cd core
           go mod tidy
           gomobile bind -o ../app/libs/vglasscore.aar -target android -androidapi 21 \
             -tags 'with_gvisor,with_quic,with_wireguard,with_utls,with_clash_api,with_conntrack' .
-        env:
-          ANDROID_HOME: ${{ env.ANDROID_HOME }}
-          ANDROID_NDK_HOME: ${{ env.ANDROID_HOME }}/ndk/25.0.8775105
 
       - name: Set up Java 17
         uses: actions/setup-java@v4
