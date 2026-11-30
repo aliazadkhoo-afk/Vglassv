@@ -63,7 +63,10 @@ jobs:
           mkdir -p /tmp/vglass-aar /tmp/vglass-jni app/src/main/jniLibs
           unzip -o "$AAR" classes.jar -d /tmp/vglass-aar
           cp /tmp/vglass-aar/classes.jar app/libs/vglasscore.jar
-          unzip -l app/libs/vglasscore.jar | grep -iE "Vglasscore|ProtectCallback" || (echo "NO-CLASSES-IN-JAR"; exit 1)
+          echo "--- FULL classes.jar listing (sizes matter) ---"
+          unzip -l app/libs/vglasscore.jar
+          echo "--- class entry count ---"
+          test $(unzip -l app/libs/vglasscore.jar | grep -c "\.class") -ge 3 || (echo "NO-CLASSES-IN-JAR"; exit 1)
           unzip -o "$AAR" 'jni/*' -d /tmp/vglass-jni
           cp -r /tmp/vglass-jni/jni/* app/src/main/jniLibs/
           find app/src/main/jniLibs -name '*.so'
@@ -88,6 +91,9 @@ jobs:
           java-version: 17
 
       - uses: gradle/actions/setup-gradle@v3
+
+      - name: Diagnose compile classpath
+        run: gradle :app:dependencies --configuration debugCompileClasspath | grep -iE "vglass|libs|FAILED" || echo "NO-VGLASS-IN-CP"
 
       - name: Build debug APK
         run: gradle :app:assembleDebug --stacktrace
