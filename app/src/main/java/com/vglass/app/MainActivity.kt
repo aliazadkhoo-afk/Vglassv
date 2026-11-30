@@ -121,6 +121,7 @@ class MainActivity : ComponentActivity() {
                         }
                     ) { pad ->
                         Surface(Modifier.padding(pad)) {
+                            val appVersionName = try { @Suppress("DEPRECATION") packageManager.getPackageInfo(packageName, 0).versionName ?: "?" } catch (e: Exception) { "?" }
                             when (tab) {
                                 0 -> ConnectScreen(
                                     connected = connected,
@@ -201,7 +202,6 @@ class MainActivity : ComponentActivity() {
                                         }
                                     }, sub = subInfo
                                 )
-                                val appVersionName = try { @Suppress("DEPRECATION") packageManager.getPackageInfo(packageName, 0).versionName ?: "?" } catch (e: Exception) { "?" }
                                 2 -> SettingsScreen(dark, { dark = it }, tun, { tun = it }, kill, { kill = it }, auto, { auto = it }, CoreBridge.version(), appVersionName)
                                 else -> LogsScreen(logs.toList(), { logs.clear() }, CoreBridge.version(), readCoreLog())
                             }
