@@ -1,7 +1,3 @@
-# در ریپوی GitHub این فایل را بگذار در مسیر:
-# .github/workflows/build-apk.yml
-# v0.2: اول هسته‌ی sing-box با gomobile به AAR تبدیل می‌شود، بعد APK بیلد می‌شود.
-# اولین بیلد ۱۵ تا ۲۵ دقیقه طول می‌کشد (کامپایل Go) — طبیعی است.
 name: Build VGlass APK
 on:
   push:
@@ -51,8 +47,9 @@ jobs:
           gobind -lang=java -outdir=/tmp/gobind-java \
             -tags 'with_gvisor,with_quic,with_wireguard,with_utls,with_clash_api,with_conntrack' vglasscore
           echo "JAVA-API-BEGIN"
+          unzip -l ../app/libs/vglasscore.aar | grep -iE "classes.jar|Vglass|Protect" || echo "NO-AAR-CONTENT"
           find /tmp/gobind-java -name '*.java' || echo "NO-JAVA-FILES"
-          grep -hE "^(package|public|  public)" $(find /tmp/gobind-java -name '*.java') || true
+          grep -hE "^[[:space:]]*(package|public)" $(find /tmp/gobind-java -name '*.java') || true
           echo "JAVA-API-END"
 
       - name: Set up Java 17

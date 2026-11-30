@@ -17,6 +17,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.List
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -191,7 +192,7 @@ class MainActivity : ComponentActivity() {
     }
 
     @androidx.compose.runtime.Composable
-    private fun NavItem(idx: Int, label: String, icon: ImageVector) {
+    private fun RowScope.NavItem(idx: Int, label: String, icon: ImageVector) {
         NavigationBarItem(
             selected = tab == idx, onClick = { tab = idx },
             icon = { Icon(icon, null) }, label = { Text(label) }
