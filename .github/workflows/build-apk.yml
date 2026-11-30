@@ -23,8 +23,13 @@ jobs:
 
       - name: Install gomobile (Sagernet fork)
         run: |
-          go install github.com/sagernet/gomobile/cmd/gomobile@v0.1.13
-          go install github.com/sagernet/gomobile/cmd/gobind@v0.1.13
+          n=0
+          until go install github.com/sagernet/gomobile/cmd/gomobile@v0.1.13 \
+            github.com/sagernet/gomobile/cmd/gobind@v0.1.13; do
+            n=$((n+1))
+            if [ $n -ge 3 ]; then echo "install FAILED 3x"; exit 1; fi
+            echo "install attempt $n failed, retrying..."; sleep 15
+          done
           export GOBIND=gobind
           gomobile init
 
@@ -34,8 +39,18 @@ jobs:
           export GOBIND=gobind
           ls "$ANDROID_NDK_HOME" && test -f "$ANDROID_NDK_HOME/meta/platforms.json"
           cd core
-          go mod tidy
-          go get github.com/sagernet/gomobile@v0.1.13
+          n=0
+          until go mod tidy; do
+            n=$((n+1))
+            if [ $n -ge 3 ]; then echo "tidy FAILED 3x"; exit 1; fi
+            echo "tidy attempt $n failed, retrying..."; sleep 20
+          done
+          n=0
+          until go get github.com/sagernet/gomobile@v0.1.13; do
+            n=$((n+1))
+            if [ $n -ge 3 ]; then echo "get FAILED 3x"; exit 1; fi
+            echo "get attempt $n failed, retrying..."; sleep 20
+          done
           gomobile bind -o ../app/libs/vglasscore.aar -target android -androidapi 21 \
             -javapkg vglasscore \
             -tags 'with_gvisor,with_quic,with_wireguard,with_utls,with_clash_api,with_conntrack' .
