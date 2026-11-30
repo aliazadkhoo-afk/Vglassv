@@ -27,15 +27,19 @@ jobs:
 
       - name: Install gomobile (Sagernet fork)
         run: |
-          go install github.com/sagernet/gomobile/cmd/gomobile@v0.1.12
+          go install github.com/sagernet/gomobile/cmd/gomobile@v0.1.13
+          go install github.com/sagernet/gomobile/cmd/gobind@v0.1.13
+          export GOBIND=gobind
           gomobile init
 
       - name: Build vglasscore AAR
         run: |
           export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/25.0.8775105"
+          export GOBIND=gobind
           ls "$ANDROID_NDK_HOME" && test -f "$ANDROID_NDK_HOME/meta/platforms.json"
           cd core
           go mod tidy
+          go get github.com/sagernet/gomobile@v0.1.13
           gomobile bind -o ../app/libs/vglasscore.aar -target android -androidapi 21 \
             -tags 'with_gvisor,with_quic,with_wireguard,with_utls,with_clash_api,with_conntrack' .
 
