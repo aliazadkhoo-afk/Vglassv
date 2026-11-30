@@ -55,6 +55,20 @@ jobs:
             -javapkg vglasscore \
             -tags 'with_gvisor,with_quic,with_wireguard,with_utls,with_clash_api,with_conntrack' .
 
+      - name: Unpack core (jar + jni for Gradle)
+        run: |
+          AAR=app/libs/vglasscore.aar
+          ls -l "$AAR"
+          rm -rf /tmp/vglass-aar /tmp/vglass-jni app/src/main/jniLibs
+          mkdir -p /tmp/vglass-aar /tmp/vglass-jni app/src/main/jniLibs
+          unzip -o "$AAR" classes.jar -d /tmp/vglass-aar
+          cp /tmp/vglass-aar/classes.jar app/libs/vglasscore.jar
+          unzip -l app/libs/vglasscore.jar | grep -iE "Vglasscore|ProtectCallback" || (echo "NO-CLASSES-IN-JAR"; exit 1)
+          unzip -o "$AAR" 'jni/*' -d /tmp/vglass-jni
+          cp -r /tmp/vglass-jni/jni/* app/src/main/jniLibs/
+          find app/src/main/jniLibs -name '*.so'
+          ls -l app/libs/vglasscore.jar
+
       - name: Dump bound Java API (for log check)
         run: |
           cd core
