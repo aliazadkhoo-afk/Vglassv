@@ -39,7 +39,7 @@ android {
 }
 
 dependencies {
-    implementation(name = "vglasscore", ext = "aar")
+    implementation(files("libs/vglasscore.aar"))
     val composeBom = platform("androidx.compose:compose-bom:2024.06.00")
     implementation(composeBom)
     androidTestImplementation(composeBom)
