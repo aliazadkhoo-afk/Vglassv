@@ -63,26 +63,12 @@ jobs:
           mkdir -p /tmp/vglass-aar /tmp/vglass-jni app/src/main/jniLibs
           unzip -o "$AAR" classes.jar -d /tmp/vglass-aar
           cp /tmp/vglass-aar/classes.jar app/libs/vglasscore.jar
-          echo "--- FULL classes.jar listing (sizes matter) ---"
+          echo "--- FULL classes.jar listing ---"
           unzip -l app/libs/vglasscore.jar
-          echo "--- class entry count ---"
           test $(unzip -l app/libs/vglasscore.jar | grep -c "\.class") -ge 3 || (echo "NO-CLASSES-IN-JAR"; exit 1)
           unzip -o "$AAR" 'jni/*' -d /tmp/vglass-jni
           cp -r /tmp/vglass-jni/jni/* app/src/main/jniLibs/
           find app/src/main/jniLibs -name '*.so'
-          ls -l app/libs/vglasscore.jar
-
-      - name: Dump bound Java API (for log check)
-        run: |
-          cd core
-          rm -rf /tmp/gobind-java && mkdir -p /tmp/gobind-java
-          gobind -lang=java -outdir=/tmp/gobind-java \
-            -tags 'with_gvisor,with_quic,with_wireguard,with_utls,with_clash_api,with_conntrack' vglasscore
-          echo "JAVA-API-BEGIN"
-          unzip -l ../app/libs/vglasscore.aar | grep -iE "classes.jar|Vglass|Protect" || echo "NO-AAR-CONTENT"
-          find /tmp/gobind-java -name '*.java' || echo "NO-JAVA-FILES"
-          grep -hE "^[[:space:]]*(package|public)" $(find /tmp/gobind-java -name '*.java') || true
-          echo "JAVA-API-END"
 
       - name: Set up Java 17
         uses: actions/setup-java@v4
@@ -91,9 +77,6 @@ jobs:
           java-version: 17
 
       - uses: gradle/actions/setup-gradle@v3
-
-      - name: Diagnose compile classpath
-        run: gradle :app:dependencies --configuration debugCompileClasspath | grep -iE "vglass|libs|FAILED" || echo "NO-VGLASS-IN-CP"
 
       - name: Build debug APK
         run: gradle :app:assembleDebug --stacktrace
