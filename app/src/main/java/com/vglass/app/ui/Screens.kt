@@ -77,7 +77,7 @@ fun ConnectScreen(
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text("VGlass", fontSize = 24.sp, fontWeight = FontWeight.ExtraBold)
-        Text("v2box style core · glass UI", fontSize = 12.sp, color = Color.Gray)
+        Text("sing-box core · glass UI", fontSize = 12.sp, color = Color.Gray)
         Spacer(Modifier.height(10.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf("Global", "Direct", "Auto").forEach { m ->
@@ -237,6 +237,13 @@ fun ServersScreen(
                 }
             }
             SectionTitle("All servers · ${all.size}")
+            if (filtered.isEmpty()) {
+                Text(
+                    "No servers yet — add your own from the ⋮ menu",
+                    color = Color.Gray, fontSize = 13.sp,
+                    modifier = Modifier.padding(vertical = 22.dp)
+                )
+            }
             Card(shape = RoundedCornerShape(18.dp)) {
                 Column {
                     all.forEach { s -> ServerRow(s, s.id == selectedId) { onSelect(s) } }
@@ -305,15 +312,16 @@ fun SettingsScreen(
     kill: Boolean,
     onKill: (Boolean) -> Unit,
     auto: Boolean,
-    onAuto: (Boolean) -> Unit
+    onAuto: (Boolean) -> Unit,
+    coreVersion: String
 ) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp)) {
         Text("Settings", fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(top = 10.dp))
         SectionTitle("Connection core — v2box style")
         Card(shape = RoundedCornerShape(18.dp)) {
             Column {
-                SetRow("🧩", "Xray-core", "VLESS · VMess · Trojan · SS", true, {})
-                SetRow("📦", "Sing-box", "Hysteria2 · XHTTP · WireGuard", false, {})
+                SetRow("🧩", "Sing-box core", coreVersion.ifBlank { "VLESS · VMess · Trojan · SS · HY2" }, true, {})
+                SetRow("📦", "XHTTP · uTLS · gVisor TUN", "built into the core", false, {})
                 SetRow("⚡", "Direct", "Bypass VPN for local apps", false, {})
             }
         }
@@ -343,7 +351,7 @@ fun SettingsScreen(
                 Text("ⓘ", fontSize = 20.sp)
                 Spacer(Modifier.width(10.dp))
                 Text("Version", Modifier.weight(1f), fontWeight = FontWeight.Bold)
-                Text("0.1.0", color = Color.Gray, fontSize = 13.sp)
+                Text("0.2.0", color = Color.Gray, fontSize = 13.sp)
             }
         }
         Spacer(Modifier.height(24.dp))
@@ -366,14 +374,17 @@ private fun SetRow(icon: String, title: String, sub: String, on: Boolean, toggle
 // ---------------- LOGS ----------------
 
 @Composable
-fun LogsScreen(logs: List<String>, onClear: () -> Unit) {
+fun LogsScreen(logs: List<String>, onClear: () -> Unit, coreVersion: String, coreLog: String) {
     Column(Modifier.fillMaxSize().padding(18.dp)) {
         Text("Logs", fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(top = 10.dp))
         Spacer(Modifier.height(8.dp))
         Card(Modifier.fillMaxWidth().weight(1f), shape = RoundedCornerShape(18.dp)) {
             Column(Modifier.verticalScroll(rememberScrollState()).padding(12.dp)) {
-                Text("xray-core · live output", fontSize = 11.sp, color = Color.Gray)
+                Text("app log · " + coreVersion.ifBlank { "core n/a" }, fontSize = 11.sp, color = Color.Gray)
                 logs.forEach { Text(it, fontSize = 11.sp) }
+                Spacer(Modifier.height(8.dp))
+                Text("core log · sing-box", fontSize = 11.sp, color = Color.Gray)
+                Text(coreLog.ifBlank { "(empty)" }, fontSize = 11.sp)
             }
         }
         Spacer(Modifier.height(10.dp))

@@ -26,7 +26,7 @@ object ServerStore {
     private const val KEY = "vglass_servers_v1"
 
     fun load(prefs: SharedPreferences): MutableList<VServer> {
-        val raw = prefs.getString(KEY, null) ?: return defaults()
+        val raw = prefs.getString(KEY, null) ?: return mutableListOf()
         return try {
             val arr = JSONArray(raw)
             MutableList(arr.length()) { i ->
@@ -44,7 +44,7 @@ object ServerStore {
                 )
             }
         } catch (e: Exception) {
-            defaults()
+            mutableListOf()
         }
     }
 
@@ -66,15 +66,6 @@ object ServerStore {
         }
         prefs.edit().putString(KEY, arr.toString()).apply()
     }
-
-    fun defaults(): MutableList<VServer> = mutableListOf(
-        VServer(name = "Germany · Frankfurt", proto = "VLESS · Reality · TCP", host = "de1.example.com", port = 443, link = "", flag = "🇩🇪", pingMs = 42, suggested = true),
-        VServer(name = "Netherlands · Amsterdam", proto = "VLESS · Reality · gRPC", host = "nl1.example.com", port = 443, link = "", flag = "🇳🇱", pingMs = 55, suggested = true),
-        VServer(name = "Türkiye · Istanbul", proto = "VMess · WS · TLS", host = "tr1.example.com", port = 443, link = "", flag = "🇹🇷", pingMs = 71, suggested = true),
-        VServer(name = "UAE · Dubai", proto = "Trojan · TLS", host = "ae1.example.com", port = 443, link = "", flag = "🇦🇪", pingMs = 96, suggested = true),
-        VServer(name = "Finland · Helsinki", proto = "VLESS · Reality · TCP", host = "fi1.example.com", port = 443, link = "", flag = "🇫🇮", pingMs = 63),
-        VServer(name = "France · Paris", proto = "VMess · WS · TLS", host = "fr1.example.com", port = 443, link = "", flag = "🇫🇷", pingMs = 69)
-    )
 
     /** Parse a vless/vmess/trojan/ss share link into a VServer. Returns null if unknown. */
     fun parseLink(raw: String): VServer? {

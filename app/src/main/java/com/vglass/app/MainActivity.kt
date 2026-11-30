@@ -8,6 +8,7 @@ import android.content.Intent
 import android.net.TrafficStats
 import android.net.VpnService
 import android.os.Bundle
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
@@ -41,6 +42,7 @@ import com.vglass.app.ui.ServersScreen
 import com.vglass.app.ui.SettingsScreen
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import java.io.File
 
 class MainActivity : ComponentActivity() {
 
@@ -57,13 +59,19 @@ class MainActivity : ComponentActivity() {
     private var kill by mutableStateOf(false)
     private var auto by mutableStateOf(true)
     private val logs = mutableStateListOf(
-        "12:00:01 core started (Xray 1.8)",
-        "12:00:02 inbound ready"
+        "VGlass 0.2.0 ready — add a server, then press Connect"
     )
+    private var downStr by mutableStateOf("0 MB/s")
+    private var upStr by mutableStateOf("0 MB/s")
 
     private val vpnPerm =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
-            if (r.resultCode == Activity.RESULT_OK) startVpn()
+            if (r.resultCode == Activity.RESULT_OK) {
+                startVpn()
+            } else {
+                log("VPN permission denied")
+                Toast.makeText(this, "اجازه‌ی VPN لازم است", Toast.LENGTH_SHORT).show()
+            }
         }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -73,9 +81,28 @@ class MainActivity : ComponentActivity() {
         setContent {
             val scope = rememberCoroutineScope()
             LaunchedEffect(connected) {
+                var rx = TrafficStats.getTotalRxBytes()
+                var tx = TrafficStats.getTotalTxBytes()
+                var checked = false
                 while (connected) {
                     delay(1000)
                     elapsedSec++
+                    val rx2 = TrafficStats.getTotalRxBytes()
+                    val tx2 = TrafficStats.getTotalTxBytes()
+                    downStr = fmtSpeed((rx2 - rx).coerceAtLeast(0))
+                    upStr = fmtSpeed((tx2 - tx).coerceAtLeast(0))
+                    rx = rx2; tx = tx2
+                    if (!checked && elapsedSec >= 6) {
+                        checked = true
+                        if (!VGlassVpnService.running) {
+                            connected = false
+                            val e = VGlassVpnService.lastError.ifBlank { "core failed to start" }
+                            log("connect failed: $e")
+                            Toast.makeText(this@MainActivity, "اتصال ناموفق: $e", Toast.LENGTH_LONG).show()
+                        } else {
+                            log("core up · " + CoreBridge.version())
+                        }
+                    }
                 }
             }
             MaterialTheme(colorScheme = if (dark) darkColorScheme() else lightColorScheme()) {
@@ -95,8 +122,8 @@ class MainActivity : ComponentActivity() {
                                 0 -> ConnectScreen(
                                     connected = connected,
                                     elapsed = fmt(elapsedSec),
-                                    down = if (connected) "%.1f MB/s".format(8 + Math.random() * 12) else "0 MB/s",
-                                    up = if (connected) "%.1f MB/s".format(1 + Math.random() * 3) else "0 MB/s",
+                                    down = downStr,
+                                    up = upStr,
                                     current = servers.find { it.id == selectedId },
                                     mode = mode,
                                     onMode = { mode = it },
@@ -153,15 +180,13 @@ class MainActivity : ComponentActivity() {
                                     },
                                     onRefreshSub = { log("subscription refreshed") }
                                 )
-                                2 -> SettingsScreen(dark, { dark = it }, tun, { tun = it }, kill, { kill = it }, auto, { auto = it })
-                                else -> LogsScreen(logs.toList(), { logs.clear() })
+                                2 -> SettingsScreen(dark, { dark = it }, tun, { tun = it }, kill, { kill = it }, auto, { auto = it }, CoreBridge.version())
+                                else -> LogsScreen(logs.toList(), { logs.clear() }, CoreBridge.version(), readCoreLog())
                             }
                         }
                     }
                 }
             }
-            // traffic baseline
-            TrafficStats.getTotalRxBytes()
         }
     }
 
@@ -177,6 +202,7 @@ class MainActivity : ComponentActivity() {
         if (connected) {
             startService(Intent(this, VGlassVpnService::class.java).setAction(VGlassVpnService.ACTION_DISCONNECT))
             connected = false
+            downStr = "0 MB/s"; upStr = "0 MB/s"
             log("disconnected")
         } else {
             val prep = VpnService.prepare(this)
@@ -185,15 +211,27 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun startVpn() {
-        val s = servers.find { it.id == selectedId } ?: return
+        val s = servers.find { it.id == selectedId } ?: run {
+            log("add a server first (⋮ menu)")
+            Toast.makeText(this, "اول یک سرور اضافه کن (⋮)", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val cfg = CoreConfig.build(this, s)
+        if (cfg == null) {
+            log("unsupported link type (${s.proto})")
+            Toast.makeText(this, "این نوع لینک پشتیبانی نمی‌شود", Toast.LENGTH_LONG).show()
+            return
+        }
+        downStr = "0 MB/s"; upStr = "0 MB/s"
         startService(
             Intent(this, VGlassVpnService::class.java)
                 .setAction(VGlassVpnService.ACTION_CONNECT)
                 .putExtra(VGlassVpnService.EXTRA_NAME, s.name)
+                .putExtra(VGlassVpnService.EXTRA_CONFIG, cfg.json)
         )
         connected = true
         elapsedSec = 0
-        log("connected to ${s.name}")
+        log("connecting to ${s.name} …")
     }
 
     private fun persist() = ServerStore.save(prefs, servers.toList())
@@ -201,6 +239,20 @@ class MainActivity : ComponentActivity() {
     private fun log(s: String) {
         logs.add(0, s)
         if (logs.size > 200) logs.removeAt(logs.size - 1)
+    }
+
+    private fun readCoreLog(): String = try {
+        val f = File(cacheDir, "core.log")
+        if (!f.exists()) "(core log empty)"
+        else f.readLines().takeLast(60).joinToString("\n").ifBlank { "(core log empty)" }
+    } catch (e: Exception) {
+        "(unavailable: ${e.message})"
+    }
+
+    private fun fmtSpeed(bps: Long): String = when {
+        bps <= 0 -> "0 MB/s"
+        bps < 1024 * 1024 -> "%d KB/s".format(bps / 1024)
+        else -> "%.1f MB/s".format(bps / 1024.0 / 1024.0)
     }
 
     private fun fmt(s: Long): String {

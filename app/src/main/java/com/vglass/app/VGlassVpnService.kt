@@ -8,16 +8,14 @@ import android.content.Intent
 import android.net.VpnService
 import android.os.Build
 import android.os.ParcelFileDescriptor
-import java.util.concurrent.atomic.AtomicBoolean
+import android.util.Log
 
 /**
- * Real system VPN service (TUN skeleton).
+ * Real system VPN service, powered by the vglasscore AAR (sing-box).
  *
- * v0.1: establishes a real TUN interface so Android shows the VPN key icon,
- * holds it open and reports timer/traffic. Packet forwarding to the selected
- * remote server is NOT implemented yet — that is where the Xray/sing-box
- * core AAR plugs in (see TODO below). The UI, server management,
- * subscription, ping and logs are all real and working.
+ * v0.2: establishes a real TUN, hands its fd to the core, and the core
+ * routes everything through the selected server. Outbound sockets are
+ * protected via the core's protect callback so traffic doesn't loop.
  */
 class VGlassVpnService : VpnService() {
 
@@ -25,15 +23,24 @@ class VGlassVpnService : VpnService() {
         const val ACTION_CONNECT = "com.vglass.app.CONNECT"
         const val ACTION_DISCONNECT = "com.vglass.app.DISCONNECT"
         const val EXTRA_NAME = "server_name"
+        const val EXTRA_CONFIG = "config_json"
         const val NOTIF_ID = 1001
         const val CHANNEL_ID = "vglass_vpn"
         @Volatile var running = false
         @Volatile var connectedSince = 0L
         @Volatile var serverName = ""
+        @Volatile var lastError = ""
     }
 
-    private val stopFlag = AtomicBoolean(false)
     private var tun: ParcelFileDescriptor? = null
+    private var rawFd: Int = -1
+
+    override fun onCreate() {
+        super.onCreate()
+        CoreBridge.init(cacheDir.absolutePath) { fd ->
+            try { protect(fd) } catch (_: Exception) { }
+        }
+    }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
@@ -43,14 +50,21 @@ class VGlassVpnService : VpnService() {
             }
             ACTION_CONNECT -> {
                 serverName = intent.getStringExtra(EXTRA_NAME) ?: ""
-                startVpn()
+                val config = intent.getStringExtra(EXTRA_CONFIG).orEmpty()
+                if (config.isBlank()) {
+                    lastError = "empty config"
+                    stopVpn()
+                    return START_NOT_STICKY
+                }
+                startVpn(config)
                 return START_STICKY
             }
         }
         return START_NOT_STICKY
     }
 
-    private fun startVpn() {
+    private fun startVpn(config: String) {
+        lastError = ""
         createChannel()
         val pi = PendingIntent.getActivity(
             this, 0, Intent(this, MainActivity::class.java),
@@ -62,54 +76,48 @@ class VGlassVpnService : VpnService() {
             .setSmallIcon(android.R.drawable.presence_online)
             .setContentIntent(pi)
             .build()
-        if (android.os.Build.VERSION.SDK_INT >= 34) {
+        if (Build.VERSION.SDK_INT >= 34) {
             startForeground(NOTIF_ID, notif, android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
         } else {
             startForeground(NOTIF_ID, notif)
         }
-        stopFlag.set(false)
-        running = true
-        connectedSince = System.currentTimeMillis()
-        Thread {
-            try {
-                val builder = Builder()
-                    .addAddress("10.8.0.2", 32)
-                    .addRoute("0.0.0.0", 0)
-                    .addDnsServer("8.8.8.8")
-                    .addDnsServer("1.1.1.1")
-                    .setSession("VGlass")
-                    .setConfigureIntent(pi)
-                tun = builder.establish()
-                // TODO(core): hand tun.fd to Xray/sing-box core here and start
-                // the outbound to the selected server. Until then we keep the
-                // TUN open so the OS routes through us (packets parked).
-                val input = android.os.ParcelFileDescriptor.AutoCloseInputStream(tun)
-                val buf = ByteArray(32767)
-                while (!stopFlag.get()) {
-                    try {
-                        val n = input.read(buf)
-                        if (n < 0) break
-                        // drop — core integration will forward these
-                    } catch (e: Exception) {
-                        if (stopFlag.get()) break
-                        Thread.sleep(200)
-                    }
-                }
-                try { input.close() } catch (e: Exception) { }
-            } catch (e: Exception) {
-                // revoked or failed
-            } finally {
-                stopVpn()
-            }
-        }.start()
+        try {
+            val builder = Builder()
+                .addAddress("10.8.0.2", 32)
+                .addRoute("0.0.0.0", 0)
+                .addDnsServer("8.8.8.8")
+                .addDnsServer("1.1.1.1")
+                .setSession("VGlass")
+                .setConfigureIntent(pi)
+            tun = builder.establish() ?: throw IllegalStateException("establish() returned null")
+            rawFd = tun!!.detachFd()
+            val err = CoreBridge.start(config, rawFd)
+            if (err.isNotEmpty()) throw IllegalStateException(err)
+            running = true
+            connectedSince = System.currentTimeMillis()
+            Log.i("VGlass", "core started for $serverName")
+        } catch (e: Exception) {
+            lastError = e.message ?: e.toString()
+            Log.e("VGlass", "core start failed", e)
+            closeRawFd()
+            stopVpn()
+        }
+    }
+
+    private fun closeRawFd() {
+        try {
+            if (rawFd >= 0) ParcelFileDescriptor.adoptFd(rawFd).close()
+        } catch (_: Exception) { }
+        rawFd = -1
     }
 
     private fun stopVpn() {
-        stopFlag.set(true)
-        try { tun?.close() } catch (e: Exception) { }
+        try { CoreBridge.stop() } catch (_: Exception) { }
+        closeRawFd()
+        try { tun?.close() } catch (_: Exception) { }
         tun = null
         running = false
-        stopForeground(STOP_FOREGROUND_REMOVE)
+        try { stopForeground(STOP_FOREGROUND_REMOVE) } catch (_: Exception) { }
         stopSelf()
     }
 
