@@ -101,7 +101,7 @@ fun ConnectScreen(
         ) {
             Box(
                 Modifier.size(150.dp).clip(CircleShape)
-                    .background(if (connected) Color(0xFFD1FAE5) else Color.White),
+                    .background(if (connected) Color(0xFFD1FAE5) else MaterialTheme.colorScheme.surface),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
@@ -126,7 +126,7 @@ fun ConnectScreen(
             Card(
                 Modifier.fillMaxWidth().clickable { onPickServer() },
                 shape = RoundedCornerShape(22.dp),
-                colors = CardDefaults.cardColors(containerColor = Color.White),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                 elevation = CardDefaults.cardElevation(2.dp)
             ) {
                 Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -165,7 +165,7 @@ fun ConnectScreen(
 private fun SpeedCard(arrow: String, value: String, label: String, modifier: Modifier = Modifier) {
     Card(
         modifier, shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.cardElevation(2.dp)
     ) {
         Column(Modifier.padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {

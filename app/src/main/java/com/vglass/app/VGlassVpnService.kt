@@ -65,6 +65,8 @@ class VGlassVpnService : VpnService() {
 
     private fun startVpn(config: String) {
         lastError = ""
+        try { CoreBridge.stop() } catch (_: Exception) { } // clean slate
+        try { CoreBridge.stop() } catch (_: Exception) { }
         createChannel()
         val pi = PendingIntent.getActivity(
             this, 0, Intent(this, MainActivity::class.java),

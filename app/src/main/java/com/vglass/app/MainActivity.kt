@@ -55,7 +55,7 @@ class MainActivity : ComponentActivity() {
     private var tab by mutableStateOf(0)
     private var query by mutableStateOf("")
     private var mode by mutableStateOf("Global")
-    private var dark by mutableStateOf(false)
+    private var dark by mutableStateOf(true)
     private var tun by mutableStateOf(true)
     private var kill by mutableStateOf(false)
     private var auto by mutableStateOf(true)

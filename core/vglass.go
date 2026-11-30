@@ -67,7 +67,8 @@ func Start(configJSON string, tunFd int32) error {
 	mu.Lock()
 	defer mu.Unlock()
 	if boxInst != nil {
-		return fmt.Errorf("already running")
+		boxInst.Close()
+		boxInst = nil // stale instance, start fresh
 	}
 	if tunFd < 0 {
 		return fmt.Errorf("bad tun fd")
