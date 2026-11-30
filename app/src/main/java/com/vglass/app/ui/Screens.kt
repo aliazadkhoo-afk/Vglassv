@@ -49,6 +49,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.vglass.app.SubInfo
 import com.vglass.app.VServer
 
 fun pingColor(ping: Int): Color = when {
@@ -67,6 +68,7 @@ fun ConnectScreen(
     down: String,
     up: String,
     current: VServer?,
+    sub: SubInfo?,
     mode: String,
     onMode: (String) -> Unit,
     onToggle: () -> Unit,
@@ -94,6 +96,10 @@ fun ConnectScreen(
             }
         }
         Spacer(Modifier.height(26.dp))
+        sub?.let { si ->
+            SubStrip(si) { onPickServer() }
+            Spacer(Modifier.height(12.dp))
+        }
         val glow = if (connected) Color(0xFFA7F3C9) else Color(0xFFDBEAFE)
         Box(
             Modifier.size(210.dp).clip(CircleShape).background(glow).clickable { onToggle() },
@@ -182,6 +188,7 @@ private fun SpeedCard(arrow: String, value: String, label: String, modifier: Mod
 fun ServersScreen(
     servers: List<VServer>,
     selectedId: String?,
+    sub: SubInfo?,
     query: String,
     onQuery: (String) -> Unit,
     onSelect: (VServer) -> Unit,
@@ -224,8 +231,9 @@ fun ServersScreen(
                     Text("📦", fontSize = 22.sp)
                     Spacer(Modifier.width(8.dp))
                     Column(Modifier.weight(1f)) {
-                        Text("Pro subscription", fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                        Text("23 days left · 42 GB left", fontSize = 11.sp, color = Color.Gray)
+                        Text(if (sub != null) "Subscription" else "No subscription", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                        Text(sub?.summary() ?: "single links only", fontSize = 11.sp, color = Color.Gray)
+                        if (sub != null) UsageBar(sub)
                     }
                     TextButton(onRefreshSub) { Text("Refresh") }
                 }
@@ -313,7 +321,8 @@ fun SettingsScreen(
     onKill: (Boolean) -> Unit,
     auto: Boolean,
     onAuto: (Boolean) -> Unit,
-    coreVersion: String
+    coreVersion: String,
+    appVersion: String
 ) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp)) {
         Text("Settings", fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(top = 10.dp))
@@ -351,7 +360,7 @@ fun SettingsScreen(
                 Text("ⓘ", fontSize = 20.sp)
                 Spacer(Modifier.width(10.dp))
                 Text("Version", Modifier.weight(1f), fontWeight = FontWeight.Bold)
-                Text("0.2.0", color = Color.Gray, fontSize = 13.sp)
+                Text(appVersion, color = Color.Gray, fontSize = 13.sp)
             }
         }
         Spacer(Modifier.height(24.dp))
@@ -392,5 +401,43 @@ fun LogsScreen(logs: List<String>, onClear: () -> Unit, coreVersion: String, cor
             OutlinedButton(onClear, Modifier.weight(1f)) { Text("Clear") }
             Button({ }, Modifier.weight(1f)) { Text("Share") }
         }
+    }
+}
+
+@Composable
+private fun SubStrip(sub: SubInfo, onClick: () -> Unit) {
+    Card(
+        Modifier.fillMaxWidth().clickable(onClick = onClick),
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+    ) {
+        Column(Modifier.padding(12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("\ud83d\udce6", fontSize = 20.sp)
+                Spacer(Modifier.width(8.dp))
+                Column(Modifier.weight(1f)) {
+                    Text("Subscription", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    Text(sub.summary(), fontSize = 11.sp, color = Color.Gray)
+                }
+                Text("\u203a", fontSize = 18.sp, color = Color.Gray)
+            }
+            UsageBar(sub)
+        }
+    }
+}
+
+@Composable
+private fun UsageBar(sub: SubInfo) {
+    if (sub.total <= 0) return
+    Spacer(Modifier.height(8.dp))
+    Box(
+        Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(99.dp))
+            .background(Color.Gray.copy(alpha = 0.25f))
+    ) {
+        Box(
+            Modifier.fillMaxWidth(sub.usedFraction()).height(8.dp)
+                .clip(RoundedCornerShape(99.dp))
+                .background(MaterialTheme.colorScheme.primary)
+        )
     }
 }
