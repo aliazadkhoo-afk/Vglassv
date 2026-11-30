@@ -41,7 +41,19 @@ jobs:
           go mod tidy
           go get github.com/sagernet/gomobile@v0.1.13
           gomobile bind -o ../app/libs/vglasscore.aar -target android -androidapi 21 \
+            -javapkg vglasscore \
             -tags 'with_gvisor,with_quic,with_wireguard,with_utls,with_clash_api,with_conntrack' .
+
+      - name: Dump bound Java API (for log check)
+        run: |
+          cd core
+          rm -rf /tmp/gobind-java && mkdir -p /tmp/gobind-java
+          gobind -lang=java -outdir=/tmp/gobind-java \
+            -tags 'with_gvisor,with_quic,with_wireguard,with_utls,with_clash_api,with_conntrack' vglasscore
+          echo "JAVA-API-BEGIN"
+          find /tmp/gobind-java -name '*.java' || echo "NO-JAVA-FILES"
+          grep -hE "^(package|public|  public)" $(find /tmp/gobind-java -name '*.java') || true
+          echo "JAVA-API-END"
 
       - name: Set up Java 17
         uses: actions/setup-java@v4

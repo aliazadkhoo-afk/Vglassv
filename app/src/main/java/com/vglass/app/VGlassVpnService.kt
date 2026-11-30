@@ -37,7 +37,7 @@ class VGlassVpnService : VpnService() {
 
     override fun onCreate() {
         super.onCreate()
-        CoreBridge.init(cacheDir.absolutePath) { fd ->
+        CoreBridge.init { fd ->
             try { protect(fd) } catch (_: Exception) { }
         }
     }

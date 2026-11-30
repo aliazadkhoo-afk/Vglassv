@@ -16,10 +16,9 @@ object CoreBridge {
         "core missing (${t.message})"
     }
 
-    fun init(cacheDir: String, onProtect: (Int) -> Unit) {
+    fun init(onProtect: (Int) -> Unit) {
         try {
             vglasscore.Vglasscore.init(
-                cacheDir,
                 object : vglasscore.ProtectCallback {
                     override fun protect(p0: Int) {
                         try { onProtect(p0) } catch (_: Exception) { }
