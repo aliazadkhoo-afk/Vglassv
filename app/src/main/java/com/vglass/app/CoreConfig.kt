@@ -42,7 +42,7 @@ object CoreConfig {
                     .put("detour", "proxy"))
                 .put(JSONObject()
                     .put("tag", "directDns")
-                    .put("type", "local")
+                    .put("type", "local")))
             .put("rules", JSONArray()
                 .put(JSONObject()
                     .put("outbound", "any")
