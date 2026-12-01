@@ -49,6 +49,10 @@ class MainActivity : ComponentActivity() {
 
     private val prefs by lazy { getSharedPreferences("vglass", Context.MODE_PRIVATE) }
     private val servers = mutableStateListOf<VServer>()
+    private var appTheme by mutableStateOf("golden")
+    private var appFont by mutableStateOf("system")
+    private var sessions by mutableStateOf(0)
+    private var usedTodayStr by mutableStateOf("0 MB")
     private var selectedId by mutableStateOf<String?>(null)
     private var subInfo by mutableStateOf<SubInfo?>(null)
     private var connected by mutableStateOf(false)
@@ -79,6 +83,10 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         servers.addAll(ServerStore.load(prefs))
+        sessions = prefs.getInt("sessions", 0)
+        appTheme = prefs.getString("theme", "golden") ?: "golden"
+        appFont = prefs.getString("font", "system") ?: "system"
+        usedTodayStr = fmtToday()
         subInfo = ServerStore.loadSub(prefs)
         if (servers.isNotEmpty() && selectedId == null) selectedId = servers[3.coerceAtMost(servers.size - 1)].id
         setContent {
@@ -95,6 +103,7 @@ class MainActivity : ComponentActivity() {
                     downStr = fmtSpeed((rx2 - rx).coerceAtLeast(0))
                     upStr = fmtSpeed((tx2 - tx).coerceAtLeast(0))
                     rx = rx2; tx = tx2
+                        usedTodayStr = fmtToday() // day-usage
                     if (!checked && elapsedSec >= 6) {
                         checked = true
                         if (!VGlassVpnService.running) {
@@ -115,7 +124,7 @@ class MainActivity : ComponentActivity() {
                             NavigationBar {
                                 NavItem(0, "Connect", Icons.Filled.Home)
                                 NavItem(1, "Servers", Icons.Filled.List)
-                                NavItem(2, "Settings", Icons.Filled.Settings)
+                                NavItem(2, "Setup", Icons.Filled.Settings)
                                 NavItem(3, "Logs", Icons.Filled.List)
                             }
                         }
@@ -132,7 +141,7 @@ class MainActivity : ComponentActivity() {
                                     mode = mode,
                                     onMode = { mode = it },
                                     onToggle = { toggleVpn() },
-                                    onPickServer = { tab = 1 }, sub = subInfo, appVersion = appVersionName
+                                    onPickServer = { tab = 1 }, sub = subInfo, appVersion = appVersionName, servers = servers, usedToday = usedTodayStr, sessions = sessions, onFastest = { s -> selectedId = s.id; persist(); if (!connected) toggleVpn() else startVpn() }, onPingCurrent = { pingCurrent() }, appTheme = appTheme, appFont = appFont
                                 )
                                 1 -> ServersScreen(
                                     servers = servers,
@@ -200,7 +209,7 @@ class MainActivity : ComponentActivity() {
                                                 log("sub refresh failed: " + (e.message ?: "?"))
                                             }
                                         }
-                                    }, sub = subInfo
+                                    }, sub = subInfo, onScanQr = { scanQr() }, onGalleryQr = { qrGallery.launch("image/*") }
                                 )
                                 2 -> SettingsScreen(dark, { dark = it }, tun, { tun = it }, kill, { kill = it }, auto, { auto = it }, CoreBridge.version(), appVersionName)
                                 else -> LogsScreen(logs.toList(), { logs.clear() }, CoreBridge.version(), readCoreLog(), { shareLogs() })
@@ -253,6 +262,7 @@ class MainActivity : ComponentActivity() {
         )
         connected = true
         elapsedSec = 0
+            sessions += 1; prefs.edit().putInt("sessions", sessions).apply()
         log("connecting to ${s.name} …")
     }
 
@@ -287,6 +297,80 @@ class MainActivity : ComponentActivity() {
         } catch (e: Exception) {
             log("log save failed: " + (e.message ?: "?"))
             android.widget.Toast.makeText(this, "save failed", android.widget.Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private fun pingCurrent() {
+        val s = servers.find { it.id == selectedId } ?: return
+        log("pinging " + s.name + " ...")
+        Thread {
+            val ms = ServerStore.tcpPing(s.host, s.port)
+            runOnUiThread { s.pingMs = ms; persist(); log("ping: " + ms + " ms") }
+        }.start()
+    }
+
+    private fun fmtToday(): String {
+        val day = java.text.SimpleDateFormat("yyyyMMdd", java.util.Locale.US).format(java.util.Date())
+        if (prefs.getString("day", "") != day) {
+            prefs.edit().putString("day", day).putLong("dayRx", android.net.TrafficStats.getTotalRxBytes()).apply()
+        }
+        val base = prefs.getLong("dayRx", android.net.TrafficStats.getTotalRxBytes())
+        return fmtMb(android.net.TrafficStats.getTotalRxBytes() - base)
+    }
+
+    private fun fmtMb(b: Long): String = when {
+        b <= 0 -> "0 MB"
+        b < 1024 * 1024 -> "%d KB".format(b / 1024)
+        b < 1024 * 1024 * 1024 -> "%d MB".format(b / 1024 / 1024)
+        else -> "%.1f GB".format(b / 1024.0 / 1024.0 / 1024.0)
+    }
+
+    private val qrScan = registerForActivityResult(com.journeyapps.barcodescanner.ScanContract()) { res ->
+        val c = res.contents?.trim().orEmpty()
+        if (c.isNotEmpty()) handleQr(c)
+    }
+    private val qrGallery = registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.GetContent()) { uri ->
+        if (uri == null) return@registerForActivityResult
+        Thread {
+            try {
+                val bmp = if (android.os.Build.VERSION.SDK_INT >= 28)
+                    android.graphics.ImageDecoder.decodeBitmap(android.graphics.ImageDecoder.createSource(contentResolver, uri))
+                else @Suppress("DEPRECATION") android.provider.MediaStore.Images.Media.getBitmap(contentResolver, uri)
+                val w = bmp.width
+                val h = bmp.height
+                val px = IntArray(w * h)
+                bmp.getPixels(px, 0, w, 0, 0, w, h)
+                val lum = com.google.zxing.RGBLuminanceSource(w, h, px)
+                val bin = com.google.zxing.common.HybridBinarizer(lum)
+                val txt = com.google.zxing.qrcode.QRCodeReader().decode(com.google.zxing.BinaryBitmap(bin)).text.trim()
+                runOnUiThread { handleQr(txt) }
+            } catch (e: Exception) {
+                runOnUiThread { log("QR read failed"); android.widget.Toast.makeText(this, "QR Ø®ÙˆØ§Ù†Ø¯Ù‡ Ù†Ø´Ø¯", android.widget.Toast.LENGTH_LONG).show() }
+            }
+        }.start()
+    }
+    private val camPerm = registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { ok ->
+        if (ok) qrScan.launch(qrOpts()) else android.widget.Toast.makeText(this, "Ø§Ø¬Ø§Ø²Ù‡ Ø¯ÙˆØ±Ø¨ÛŒÙ† Ù„Ø§Ø²Ù… Ø§Ø³Øª", android.widget.Toast.LENGTH_LONG).show()
+    }
+    private fun qrOpts(): com.journeyapps.barcodescanner.ScanOptions {
+        return com.journeyapps.barcodescanner.ScanOptions()
+            .setDesiredBarcodeFormats(com.journeyapps.barcodescanner.ScanOptions.QR_CODE)
+            .setPrompt("QR Ø³Ø±ÙˆØ± Ø±Ø§ Ø¨Ú¯ÛŒØ±ÛŒØ¯")
+            .setBeepEnabled(false)
+            .setOrientationLocked(false)
+    }
+    private fun scanQr() {
+        if (checkSelfPermission(android.Manifest.permission.CAMERA) == android.content.pm.PackageManager.PERMISSION_GRANTED) qrScan.launch(qrOpts())
+        else camPerm.launch(android.Manifest.permission.CAMERA)
+    }
+    private fun handleQr(text: String) {
+        ServerStore.parseLink(text)?.let {
+            servers.add(it); selectedId = it.id; persist()
+            log("QR added " + it.name)
+            android.widget.Toast.makeText(this, "Ø³Ø±ÙˆØ± Ø§Ø¶Ø§ÙÙ‡ Ø´Ø¯", android.widget.Toast.LENGTH_SHORT).show()
+        } ?: run {
+            log("QR not a server link")
+            android.widget.Toast.makeText(this, "Ø§ÛŒÙ† QR Ù„ÛŒÙ†Ú© Ø³Ø±ÙˆØ± Ù†ÛŒØ³Øª", android.widget.Toast.LENGTH_LONG).show()
         }
     }
 
