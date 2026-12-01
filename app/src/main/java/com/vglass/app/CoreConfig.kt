@@ -64,7 +64,6 @@ object CoreConfig {
             .put(proxy)
             .put(JSONObject().put("type", "direct").put("tag", "direct"))
             .put(JSONObject().put("type", "block").put("tag", "block"))
-            .put(JSONObject().put("type", "dns").put("tag", "dns-out")))
         root.put("route", JSONObject()
             .put("rules", JSONArray()
                 .put(JSONObject().put("action", "sniff"))
