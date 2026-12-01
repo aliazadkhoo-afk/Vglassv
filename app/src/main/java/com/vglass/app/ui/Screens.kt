@@ -49,13 +49,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.vglass.app.SubInfo
 import com.vglass.app.VServer
 
 fun pingColor(ping: Int): Color = when {
     ping < 0 -> Color.Gray
-    ping < 100 -> Color(0xFF22C55E)
-    ping < 170 -> Color(0xFFF59E0B)
+    ping < 100 -> Color(0xFF15803D)
+    ping < 200 -> Color(0xFF16A34A)
+    ping < 400 -> Color(0xFFEAB308)
     else -> Color(0xFFEF4444)
 }
 
@@ -68,7 +68,6 @@ fun ConnectScreen(
     down: String,
     up: String,
     current: VServer?,
-    sub: SubInfo?,
     mode: String,
     onMode: (String) -> Unit,
     onToggle: () -> Unit,
@@ -96,10 +95,6 @@ fun ConnectScreen(
             }
         }
         Spacer(Modifier.height(26.dp))
-        sub?.let { si ->
-            SubStrip(si) { onPickServer() }
-            Spacer(Modifier.height(12.dp))
-        }
         val glow = if (connected) Color(0xFFA7F3C9) else Color(0xFFDBEAFE)
         Box(
             Modifier.size(210.dp).clip(CircleShape).background(glow).clickable { onToggle() },
@@ -107,7 +102,7 @@ fun ConnectScreen(
         ) {
             Box(
                 Modifier.size(150.dp).clip(CircleShape)
-                    .background(if (connected) Color(0xFFD1FAE5) else MaterialTheme.colorScheme.surface),
+                    .background(if (connected) Color(0xFFD1FAE5) else Color.White),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
@@ -132,7 +127,7 @@ fun ConnectScreen(
             Card(
                 Modifier.fillMaxWidth().clickable { onPickServer() },
                 shape = RoundedCornerShape(22.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                colors = CardDefaults.cardColors(containerColor = Color.White),
                 elevation = CardDefaults.cardElevation(2.dp)
             ) {
                 Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -171,7 +166,7 @@ fun ConnectScreen(
 private fun SpeedCard(arrow: String, value: String, label: String, modifier: Modifier = Modifier) {
     Card(
         modifier, shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        colors = CardDefaults.cardColors(containerColor = Color.White),
         elevation = CardDefaults.cardElevation(2.dp)
     ) {
         Column(Modifier.padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -188,7 +183,6 @@ private fun SpeedCard(arrow: String, value: String, label: String, modifier: Mod
 fun ServersScreen(
     servers: List<VServer>,
     selectedId: String?,
-    sub: SubInfo?,
     query: String,
     onQuery: (String) -> Unit,
     onSelect: (VServer) -> Unit,
@@ -226,22 +220,12 @@ fun ServersScreen(
             }
         }
         Column(Modifier.verticalScroll(rememberScrollState()).weight(1f).padding(horizontal = 18.dp)) {
-            Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp)) {
-                Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("📦", fontSize = 22.sp)
-                    Spacer(Modifier.width(8.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(if (sub != null) "Subscription" else "No subscription", fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                        Text(sub?.summary() ?: "single links only", fontSize = 11.sp, color = Color.Gray)
-                        if (sub != null) UsageBar(sub)
+            if (sug.isNotEmpty()) {
+                SectionTitle("⚡ Best for you")
+                Card(shape = RoundedCornerShape(18.dp)) {
+                    Column {
+                        sug.forEach { s -> ServerRow(s, s.id == selectedId) { onSelect(s) } }
                     }
-                    TextButton(onRefreshSub) { Text("Refresh") }
-                }
-            }
-            SectionTitle("⚡ Best for you")
-            Card(shape = RoundedCornerShape(18.dp)) {
-                Column {
-                    sug.forEach { s -> ServerRow(s, s.id == selectedId) { onSelect(s) } }
                 }
             }
             SectionTitle("All servers · ${all.size}")
@@ -252,9 +236,11 @@ fun ServersScreen(
                     modifier = Modifier.padding(vertical = 22.dp)
                 )
             }
-            Card(shape = RoundedCornerShape(18.dp)) {
-                Column {
-                    all.forEach { s -> ServerRow(s, s.id == selectedId) { onSelect(s) } }
+            if (all.isNotEmpty()) {
+                Card(shape = RoundedCornerShape(18.dp)) {
+                    Column {
+                        all.forEach { s -> ServerRow(s, s.id == selectedId) { onSelect(s) } }
+                    }
                 }
             }
             OutlinedTextField(
@@ -321,8 +307,7 @@ fun SettingsScreen(
     onKill: (Boolean) -> Unit,
     auto: Boolean,
     onAuto: (Boolean) -> Unit,
-    coreVersion: String,
-    appVersion: String
+    coreVersion: String
 ) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp)) {
         Text("Settings", fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(top = 10.dp))
@@ -360,7 +345,7 @@ fun SettingsScreen(
                 Text("ⓘ", fontSize = 20.sp)
                 Spacer(Modifier.width(10.dp))
                 Text("Version", Modifier.weight(1f), fontWeight = FontWeight.Bold)
-                Text(appVersion, color = Color.Gray, fontSize = 13.sp)
+                Text("0.2.4", color = Color.Gray, fontSize = 13.sp)
             }
         }
         Spacer(Modifier.height(24.dp))
@@ -401,43 +386,5 @@ fun LogsScreen(logs: List<String>, onClear: () -> Unit, coreVersion: String, cor
             OutlinedButton(onClear, Modifier.weight(1f)) { Text("Clear") }
             Button({ }, Modifier.weight(1f)) { Text("Share") }
         }
-    }
-}
-
-@Composable
-private fun SubStrip(sub: SubInfo, onClick: () -> Unit) {
-    Card(
-        Modifier.fillMaxWidth().clickable(onClick = onClick),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-    ) {
-        Column(Modifier.padding(12.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("\ud83d\udce6", fontSize = 20.sp)
-                Spacer(Modifier.width(8.dp))
-                Column(Modifier.weight(1f)) {
-                    Text("Subscription", fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                    Text(sub.summary(), fontSize = 11.sp, color = Color.Gray)
-                }
-                Text("\u203a", fontSize = 18.sp, color = Color.Gray)
-            }
-            UsageBar(sub)
-        }
-    }
-}
-
-@Composable
-private fun UsageBar(sub: SubInfo) {
-    if (sub.total <= 0) return
-    Spacer(Modifier.height(8.dp))
-    Box(
-        Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(99.dp))
-            .background(Color.Gray.copy(alpha = 0.25f))
-    ) {
-        Box(
-            Modifier.fillMaxWidth(sub.usedFraction()).height(8.dp)
-                .clip(RoundedCornerShape(99.dp))
-                .background(MaterialTheme.colorScheme.primary)
-        )
     }
 }

@@ -22,30 +22,8 @@ data class VServer(
     val suggested: Boolean = false
 )
 
-data class SubInfo(
-    val upload: Long = 0,
-    val download: Long = 0,
-    val total: Long = 0,
-    val expire: Long = 0,
-    val url: String = ""
-) {
-    fun leftGb(): Double = ((total - upload - download).coerceAtLeast(0)) / 1e9
-    fun usedFraction(): Float = if (total > 0) ((upload + download).toFloat() / total.toFloat()).coerceIn(0f, 1f) else 0f
-    fun daysLeft(): Long = if (expire <= 0) -1 else (expire - System.currentTimeMillis() / 1000) / 86400
-    fun summary(): String {
-        val parts = mutableListOf<String>()
-        if (total > 0) parts.add("%.1f GB left".format(leftGb()))
-        if (expire > 0) {
-            val d = daysLeft()
-            parts.add(if (d < 0) "expired" else "$d days left")
-        }
-        return parts.joinToString(" · ").ifBlank { "subscription" }
-    }
-}
-
 object ServerStore {
-        private const val KEY = "vglass_servers_v1"
-    private const val SUBKEY = "vglass_sub_v1"
+    private const val KEY = "vglass_servers_v1"
 
     fun load(prefs: SharedPreferences): MutableList<VServer> {
         val raw = prefs.getString(KEY, null) ?: return mutableListOf()
@@ -87,41 +65,6 @@ object ServerStore {
             )
         }
         prefs.edit().putString(KEY, arr.toString()).apply()
-    }
-
-    fun saveSub(prefs: SharedPreferences, s: SubInfo) {
-        val o = JSONObject()
-            .put("upload", s.upload)
-            .put("download", s.download)
-            .put("total", s.total)
-            .put("expire", s.expire)
-            .put("url", s.url)
-        prefs.edit().putString(SUBKEY, o.toString()).apply()
-    }
-
-    fun loadSub(prefs: SharedPreferences): SubInfo? {
-        val raw = prefs.getString(SUBKEY, null) ?: return null
-        return try {
-            val o = JSONObject(raw)
-            SubInfo(upload = o.optLong("upload"), download = o.optLong("download"), total = o.optLong("total"), expire = o.optLong("expire"), url = o.optString("url"))
-        } catch (e: Exception) {
-            null
-        }
-    }
-
-    fun parseUserInfo(header: String?, url: String): SubInfo {
-        var up = 0L; var down = 0L; var total = 0L; var expire = 0L
-        for (part in (header ?: "").split(';')) {
-            val kv = part.split('=')
-            if (kv.size != 2) continue
-            when (kv[0].trim().lowercase()) {
-                "upload" -> up = kv[1].trim().toLongOrNull() ?: up
-                "download" -> down = kv[1].trim().toLongOrNull() ?: down
-                "total" -> total = kv[1].trim().toLongOrNull() ?: total
-                "expire" -> expire = kv[1].trim().toLongOrNull() ?: expire
-            }
-        }
-        return SubInfo(upload = up, download = down, total = total, expire = expire, url = url)
     }
 
     /** Parse a vless/vmess/trojan/ss share link into a VServer. Returns null if unknown. */
@@ -229,20 +172,12 @@ object ServerStore {
         }
 
     /** Fetch a subscription URL (base64 lines or plain links). */
-    suspend fun fetchSubscription(url: String): Pair<List<VServer>, SubInfo> =
+    suspend fun fetchSubscription(url: String): List<VServer> =
         withContext(Dispatchers.IO) {
             val conn = URL(url).openConnection() as HttpURLConnection
             conn.connectTimeout = 15000
             conn.readTimeout = 15000
             conn.connect()
-            var info: SubInfo? = null
-            for ((k, v) in conn.headerFields) {
-                if (k == null) continue
-                if (k.equals("subscription-userinfo", ignoreCase = true)) {
-                    info = parseUserInfo(v?.firstOrNull(), url)
-                    break
-                }
-            }
             val text = conn.inputStream.bufferedReader().readText()
             conn.disconnect()
             val lines: List<String> = try {
@@ -251,7 +186,6 @@ object ServerStore {
             } catch (e: Exception) {
                 text.lines()
             }
-            val servers = lines.mapNotNull { parseLink(it.trim()).takeIf { l -> l?.link?.contains("://") == true } }
-            Pair(servers, info ?: SubInfo(url = url))
+            lines.mapNotNull { parseLink(it.trim()).takeIf { l -> l?.link?.contains("://") == true } }
         }
 }

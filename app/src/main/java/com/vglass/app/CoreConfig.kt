@@ -34,14 +34,15 @@ object CoreConfig {
         root.put("dns", JSONObject()
             .put("servers", JSONArray()
                 .put(JSONObject()
+                    .put("type", "https")
                     .put("tag", "proxyDns")
-                    .put("address", "https://8.8.8.8/dns-query")
-                    .put("address_resolver", "directDns")
+                    .put("server", "8.8.8.8")
+                    .put("server_port", 443)
+                    .put("path", "/dns-query")
                     .put("detour", "proxy"))
                 .put(JSONObject()
-                    .put("tag", "directDns")
-                    .put("address", "local")
-                    .put("detour", "direct")))
+                    .put("type", "local")
+                    .put("tag", "directDns")))
             .put("rules", JSONArray()
                 .put(JSONObject()
                     .put("outbound", "any")
@@ -142,8 +143,7 @@ object CoreConfig {
 
     // ---------- protocols ----------
 
-    private fun vless(link: String): JSONObject? {
-        return try {
+    private fun vless(link: String): JSONObject? = try {
         val u = Uri.parse(link)
         val host = u.host ?: return null
         val port = if (u.port > 0) u.port else 443
@@ -159,10 +159,8 @@ object CoreConfig {
         transportObj(p, host)?.let { o.put("transport", it) }
         o
     } catch (_: Exception) { null }
-    }
 
-    private fun vmess(link: String): JSONObject? {
-        return try {
+    private fun vmess(link: String): JSONObject? = try {
         var b64 = link.substringAfter("://").substringBefore("#").trim()
         b64 = b64.replace('-', '+').replace('_', '/')
         while (b64.length % 4 != 0) b64 += "="
@@ -192,10 +190,8 @@ object CoreConfig {
         transportObj(p, host)?.let { o.put("transport", it) }
         o
     } catch (_: Exception) { null }
-    }
 
-    private fun trojan(link: String): JSONObject? {
-        return try {
+    private fun trojan(link: String): JSONObject? = try {
         val u = Uri.parse(link)
         val host = u.host ?: return null
         val port = if (u.port > 0) u.port else 443
@@ -209,10 +205,8 @@ object CoreConfig {
         transportObj(p, host)?.let { o.put("transport", it) }
         o
     } catch (_: Exception) { null }
-    }
 
-    private fun shadowsocks(link: String): JSONObject? {
-        return try {
+    private fun shadowsocks(link: String): JSONObject? = try {
         var body = link.substringAfter("://").substringBefore("#")
         body = body.substringBefore("?")
         var method = ""
@@ -250,10 +244,8 @@ object CoreConfig {
             .put("method", method)
             .put("password", password)
     } catch (_: Exception) { null }
-    }
 
-    private fun hysteria2(link: String): JSONObject? {
-        return try {
+    private fun hysteria2(link: String): JSONObject? = try {
         val u = Uri.parse(link)
         val host = u.host ?: return null
         val port = if (u.port > 0) u.port else 443
@@ -274,7 +266,6 @@ object CoreConfig {
         }
         o
     } catch (_: Exception) { null }
-    }
 
     private fun pad(s: String): String {
         var r = s.trim().replace('-', '+').replace('_', '/')

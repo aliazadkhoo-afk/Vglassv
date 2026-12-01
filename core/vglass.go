@@ -58,7 +58,7 @@ func Init(cb ProtectCallback) {
 
 // Version returns core + sing-box versions for the About screen.
 func Version() string {
-	return "vglass-core 0.2.0 / sing-box " + constant.Version
+	return "vglass-core 0.2.4 / sing-box " + constant.Version
 }
 
 // Start boots sing-box with the given JSON config and an already-open
@@ -67,8 +67,7 @@ func Start(configJSON string, tunFd int32) error {
 	mu.Lock()
 	defer mu.Unlock()
 	if boxInst != nil {
-		boxInst.Close()
-		boxInst = nil // stale instance, start fresh
+		return fmt.Errorf("already running")
 	}
 	if tunFd < 0 {
 		return fmt.Errorf("bad tun fd")
