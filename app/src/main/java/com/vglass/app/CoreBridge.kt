@@ -11,16 +11,15 @@ object CoreBridge {
         private set
 
     fun version(): String = try {
-        vglasscore.Vglasscore.version().also { available = true }
+        vglasscore.vglasscore.Vglasscore.version().also { available = true }
     } catch (t: Throwable) {
         "core missing (${t.message})"
     }
 
-    fun init(cacheDir: String, onProtect: (Int) -> Unit) {
+    fun init(onProtect: (Int) -> Unit) {
         try {
-            vglasscore.Vglasscore.init(
-                cacheDir,
-                object : vglasscore.ProtectCallback {
+            vglasscore.vglasscore.Vglasscore.init(
+                object : vglasscore.vglasscore.ProtectCallback {
                     override fun protect(p0: Int) {
                         try { onProtect(p0) } catch (_: Exception) { }
                     }
@@ -33,7 +32,7 @@ object CoreBridge {
 
     /** Returns "" on success, error text otherwise. */
     fun start(configJson: String, tunFd: Int): String = try {
-        vglasscore.Vglasscore.start(configJson, tunFd)
+        vglasscore.vglasscore.Vglasscore.start(configJson, tunFd)
         available = true
         ""
     } catch (t: Throwable) {
@@ -41,10 +40,10 @@ object CoreBridge {
     }
 
     fun stop() {
-        try { vglasscore.Vglasscore.stop() } catch (_: Throwable) { }
+        try { vglasscore.vglasscore.Vglasscore.stop() } catch (_: Throwable) { }
     }
 
     fun running(): Boolean = try {
-        vglasscore.Vglasscore.running()
+        vglasscore.vglasscore.Vglasscore.running()
     } catch (_: Throwable) { false }
 }

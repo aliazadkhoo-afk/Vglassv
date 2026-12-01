@@ -17,6 +17,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.List
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -49,17 +50,18 @@ class MainActivity : ComponentActivity() {
     private val prefs by lazy { getSharedPreferences("vglass", Context.MODE_PRIVATE) }
     private val servers = mutableStateListOf<VServer>()
     private var selectedId by mutableStateOf<String?>(null)
+    private var subInfo by mutableStateOf<SubInfo?>(null)
     private var connected by mutableStateOf(false)
     private var elapsedSec by mutableLongStateOf(0L)
     private var tab by mutableStateOf(0)
     private var query by mutableStateOf("")
     private var mode by mutableStateOf("Global")
-    private var dark by mutableStateOf(false)
+    private var dark by mutableStateOf(true)
     private var tun by mutableStateOf(true)
     private var kill by mutableStateOf(false)
     private var auto by mutableStateOf(true)
     private val logs = mutableStateListOf(
-        "VGlass 0.2.4 ready — add a server, then press Connect"
+        "VGlass 0.2.0 ready — add a server, then press Connect"
     )
     private var downStr by mutableStateOf("0 MB/s")
     private var upStr by mutableStateOf("0 MB/s")
@@ -77,6 +79,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         servers.addAll(ServerStore.load(prefs))
+        subInfo = ServerStore.loadSub(prefs)
         if (servers.isNotEmpty() && selectedId == null) selectedId = servers[3.coerceAtMost(servers.size - 1)].id
         setContent {
             val scope = rememberCoroutineScope()
@@ -118,6 +121,7 @@ class MainActivity : ComponentActivity() {
                         }
                     ) { pad ->
                         Surface(Modifier.padding(pad)) {
+                            val appVersionName = try { @Suppress("DEPRECATION") packageManager.getPackageInfo(packageName, 0).versionName ?: "?" } catch (e: Exception) { "?" }
                             when (tab) {
                                 0 -> ConnectScreen(
                                     connected = connected,
@@ -128,7 +132,7 @@ class MainActivity : ComponentActivity() {
                                     mode = mode,
                                     onMode = { mode = it },
                                     onToggle = { toggleVpn() },
-                                    onPickServer = { tab = 1 }
+                                    onPickServer = { tab = 1 }, sub = subInfo
                                 )
                                 1 -> ServersScreen(
                                     servers = servers,
@@ -157,9 +161,12 @@ class MainActivity : ComponentActivity() {
                                     onAddSub = { url ->
                                         scope.launch {
                                             try {
-                                                val list = ServerStore.fetchSubscription(url)
-                                                servers.addAll(list); persist()
-                                                log("subscription: ${list.size} servers")
+                                                val (list, info) = ServerStore.fetchSubscription(url)
+                                                val have = servers.map { it.link }.toSet()
+                                                servers.addAll(list.filter { it.link !in have }); persist()
+                                                subInfo = info
+                                                ServerStore.saveSub(prefs, info)
+                                                log("subscription: ${list.size} servers · " + info.summary())
                                             } catch (e: Exception) {
                                                 log("sub failed: ${e.message}")
                                             }
@@ -178,9 +185,24 @@ class MainActivity : ComponentActivity() {
                                         servers.sortBy { if (it.pingMs < 0) 99999 else it.pingMs }
                                         persist()
                                     },
-                                    onRefreshSub = { log("subscription refreshed") }
+                                    onRefreshSub = {
+                                        scope.launch {
+                                            val u = subInfo?.url.orEmpty()
+                                            if (u.isBlank()) { log("no subscription saved") }
+                                            else try {
+                                                val (list, info) = ServerStore.fetchSubscription(u)
+                                                val have = servers.map { it.link }.toSet()
+                                                servers.addAll(list.filter { it.link !in have }); persist()
+                                                subInfo = info
+                                                ServerStore.saveSub(prefs, info)
+                                                log("subscription refreshed: " + list.size + " servers · " + info.summary())
+                                            } catch (e: Exception) {
+                                                log("sub refresh failed: " + (e.message ?: "?"))
+                                            }
+                                        }
+                                    }, sub = subInfo
                                 )
-                                2 -> SettingsScreen(dark, { dark = it }, tun, { tun = it }, kill, { kill = it }, auto, { auto = it }, CoreBridge.version())
+                                2 -> SettingsScreen(dark, { dark = it }, tun, { tun = it }, kill, { kill = it }, auto, { auto = it }, CoreBridge.version(), appVersionName)
                                 else -> LogsScreen(logs.toList(), { logs.clear() }, CoreBridge.version(), readCoreLog())
                             }
                         }
@@ -191,7 +213,7 @@ class MainActivity : ComponentActivity() {
     }
 
     @androidx.compose.runtime.Composable
-    private fun NavItem(idx: Int, label: String, icon: ImageVector) {
+    private fun RowScope.NavItem(idx: Int, label: String, icon: ImageVector) {
         NavigationBarItem(
             selected = tab == idx, onClick = { tab = idx },
             icon = { Icon(icon, null) }, label = { Text(label) }
