@@ -186,8 +186,8 @@ fun ConnectScreen(
                     Text("VGlass", fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
                     Spacer(Modifier.weight(1f))
                     Text(
-                        "v" + appVersion, fontSize = 10.sp, color = th.text.copy(alpha = 0.65),
-                        modifier = Modifier.border(1.dp, th.text.copy(alpha = 0.35), RoundedCornerShape(99.dp))
+                        "v" + appVersion, fontSize = 10.sp, color = th.text.copy(alpha = 0.65f),
+                        modifier = Modifier.border(1.dp, th.text.copy(alpha = 0.35f), RoundedCornerShape(99.dp))
                             .padding(horizontal = 10.dp, vertical = 3.dp)
                     )
                 }
@@ -209,7 +209,7 @@ fun ConnectScreen(
                                 val sel = m == mode
                                 Text(
                                     m, fontSize = 13.sp, fontWeight = FontWeight.Bold,
-                                    color = if (sel) th.logoTx else th.text.copy(alpha = 0.6),
+                                    color = if (sel) th.logoTx else th.text.copy(alpha = 0.6f),
                                     modifier = Modifier
                                         .clip(RoundedCornerShape(99.dp))
                                         .background(if (sel) Brush.linearGradient(listOf(th.acc, th.acc2)) else Brush.linearGradient(listOf(th.line, th.line)))
@@ -250,7 +250,7 @@ fun ConnectScreen(
                                 Spacer(Modifier.width(10.dp))
                                 Column(Modifier.weight(1f)) {
                                     Text(s.name, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                                    Text(s.proto + " · selected", fontSize = 12.sp, color = th.text.copy(alpha = 0.65))
+                                    Text(s.proto + " · selected", fontSize = 12.sp, color = th.text.copy(alpha = 0.65f))
                                 }
                                 Text(
                                     if (s.pingMs >= 0) "${s.pingMs} ms" else "—",
@@ -300,7 +300,7 @@ fun ConnectScreen(
                         }
                         Spacer(Modifier.width(14.dp))
                         Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text("Subscription", fontSize = 12.sp, color = th.text.copy(alpha = 0.65))
+                            Text("Subscription", fontSize = 12.sp, color = th.text.copy(alpha = 0.65f))
                             Text(
                                 if (sub != null) sub.summary().take(24) else "single links only",
                                 fontSize = 17.sp, fontWeight = FontWeight.ExtraBold

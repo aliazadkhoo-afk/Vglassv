@@ -211,7 +211,7 @@ class MainActivity : ComponentActivity() {
                                         }
                                     }, sub = subInfo, onScanQr = { scanQr() }, onGalleryQr = { qrGallery.launch("image/*") }
                                 )
-                                2 -> SettingsScreen(dark, { dark = it }, tun, { tun = it }, kill, { kill = it }, auto, { auto = it }, CoreBridge.version(), appVersionName)
+                                2 -> SettingsScreen(dark, { dark = it }, tun, { tun = it }, kill, { kill = it }, auto, { auto = it }, CoreBridge.version(), appVersionName, appTheme, { appTheme = it; prefs.edit().putString("theme", it).apply() }, appFont, { appFont = it; prefs.edit().putString("font", it).apply() })
                                 else -> LogsScreen(logs.toList(), { logs.clear() }, CoreBridge.version(), readCoreLog(), { shareLogs() })
                             }
                         }
@@ -304,7 +304,7 @@ class MainActivity : ComponentActivity() {
         val s = servers.find { it.id == selectedId } ?: return
         log("pinging " + s.name + " ...")
         Thread {
-            val ms = ServerStore.tcpPing(s.host, s.port)
+            val ms = kotlinx.coroutines.runBlocking { ServerStore.tcpPing(s.host, s.port) }
             runOnUiThread { s.pingMs = ms; persist(); log("ping: " + ms + " ms") }
         }.start()
     }
