@@ -24,7 +24,9 @@ import (
 	"github.com/sagernet/sing-box/option"
 	"github.com/sagernet/sing/service"
 	tun "github.com/sagernet/sing-tun"
+	"github.com/sagernet/sing/common/control"
 	"github.com/sagernet/sing/common/logger"
+	"github.com/sagernet/sing/common/x/list"
 	"golang.org/x/sys/unix"
 )
 
@@ -180,10 +182,10 @@ func (p *platformImpl) ProcessPlatformOptions(options option.TunPlatformOptions)
 	return nil
 }
 
-func (p *platformImpl) UsePlatformDefaultInterfaceMonitor() bool { return false }
+func (p *platformImpl) UsePlatformDefaultInterfaceMonitor() bool { return true } // platform-monitor
 
 func (p *platformImpl) CreateDefaultInterfaceMonitor(logger logger.Logger) tun.DefaultInterfaceMonitor {
-	return nil
+	return &interfaceMonitorStub{}
 }
 
 func (p *platformImpl) UsePlatformNetworkInterfaces() bool { return false }
@@ -274,3 +276,18 @@ func tunnelName(fd int32) (string, error) {
 	}
 	return unix.ByteSliceToString(ifr[:]), nil
 }
+
+type interfaceMonitorStub struct{}
+
+func (s *interfaceMonitorStub) Start() error { return nil }
+func (s *interfaceMonitorStub) Close() error { return nil }
+func (s *interfaceMonitorStub) DefaultInterface() *control.Interface { return nil }
+func (s *interfaceMonitorStub) OverrideAndroidVPN() bool { return false }
+func (s *interfaceMonitorStub) AndroidVPNEnabled() bool { return false }
+func (s *interfaceMonitorStub) RegisterCallback(callback tun.DefaultInterfaceUpdateCallback) *list.Element[tun.DefaultInterfaceUpdateCallback] {
+	return nil
+}
+func (s *interfaceMonitorStub) UnregisterCallback(element *list.Element[tun.DefaultInterfaceUpdateCallback]) {
+}
+func (s *interfaceMonitorStub) RegisterMyInterface(interfaceName string) {}
+func (s *interfaceMonitorStub) MyInterfaces() []string { return nil }
