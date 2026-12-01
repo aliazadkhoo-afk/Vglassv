@@ -203,7 +203,7 @@ class MainActivity : ComponentActivity() {
                                     }, sub = subInfo
                                 )
                                 2 -> SettingsScreen(dark, { dark = it }, tun, { tun = it }, kill, { kill = it }, auto, { auto = it }, CoreBridge.version(), appVersionName)
-                                else -> LogsScreen(logs.toList(), { logs.clear() }, CoreBridge.version(), readCoreLog())
+                                else -> LogsScreen(logs.toList(), { logs.clear() }, CoreBridge.version(), readCoreLog(), { shareLogs() })
                             }
                         }
                     }
