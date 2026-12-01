@@ -4,6 +4,10 @@ on:
     branches: [main]
   workflow_dispatch:
 
+concurrency:
+  group: vglass-apk
+  cancel-in-progress: true
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -15,13 +19,33 @@ jobs:
         uses: actions/setup-go@v5
         with:
           go-version: stable
+          cache: true
+
+      - name: Restore NDK cache
+        id: ndk-cache
+        uses: actions/cache@v4
+        with:
+          path: /usr/local/lib/android/sdk/ndk/25.0.8775105
+          key: ndk-25.0.8775105
 
       - name: Install Android NDK
+        if: steps.ndk-cache.outputs.cache-hit != 'true'
         run: |
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platform-tools" "platforms;android-34" "build-tools;34.0.0" "ndk;25.0.8775105"
 
+      - name: Restore gomobile cache
+        id: gomobile-cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/go/bin/gomobile
+            ~/go/bin/gobind
+            ~/go/pkg/gomobile
+          key: gomobile-sagernet-0.1.13
+
       - name: Install gomobile (Sagernet fork)
+        if: steps.gomobile-cache.outputs.cache-hit != 'true'
         run: |
           n=0
           until go install github.com/sagernet/gomobile/cmd/gomobile@v0.1.13 \
@@ -31,9 +55,18 @@ jobs:
             echo "install attempt $n failed, retrying..."; sleep 15
           done
           export GOBIND=gobind
+          export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/25.0.8775105"
           gomobile init
 
+      - name: Restore core AAR cache
+        id: aar-cache
+        uses: actions/cache@v4
+        with:
+          path: app/libs/vglasscore.aar
+          key: vglasscore-aar-${{ hashFiles('core/**') }}
+
       - name: Build vglasscore AAR
+        if: steps.aar-cache.outputs.cache-hit != 'true'
         run: |
           export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/25.0.8775105"
           export GOBIND=gobind
