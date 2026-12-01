@@ -46,6 +46,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -54,8 +55,9 @@ import com.vglass.app.VServer
 
 fun pingColor(ping: Int): Color = when {
     ping < 0 -> Color.Gray
-    ping < 100 -> Color(0xFF22C55E)
-    ping < 170 -> Color(0xFFF59E0B)
+    ping < 100 -> Color(0xFF16A34A)
+    ping < 200 -> Color(0xFF4ADE80)
+    ping < 400 -> Color(0xFFEAB308)
     else -> Color(0xFFEF4444)
 }
 
@@ -72,14 +74,15 @@ fun ConnectScreen(
     mode: String,
     onMode: (String) -> Unit,
     onToggle: () -> Unit,
-    onPickServer: () -> Unit
+    onPickServer: () -> Unit,
+    appVersion: String
 ) {
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text("VGlass", fontSize = 24.sp, fontWeight = FontWeight.ExtraBold)
-        Text("sing-box core · glass UI", fontSize = 12.sp, color = Color.Gray)
+        Text("sing-box core · glass UI · v" + appVersion, fontSize = 12.sp, color = Color.Gray)
         Spacer(Modifier.height(10.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf("Global", "Direct", "Auto").forEach { m ->
@@ -238,10 +241,12 @@ fun ServersScreen(
                     TextButton(onRefreshSub) { Text("Refresh") }
                 }
             }
-            SectionTitle("⚡ Best for you")
-            Card(shape = RoundedCornerShape(18.dp)) {
-                Column {
-                    sug.forEach { s -> ServerRow(s, s.id == selectedId) { onSelect(s) } }
+            if (sug.isNotEmpty()) {
+                SectionTitle("⚡ Best for you")
+                Card(shape = RoundedCornerShape(18.dp)) {
+                    Column {
+                        sug.forEach { s -> ServerRow(s, s.id == selectedId) { onSelect(s) } }
+                    }
                 }
             }
             SectionTitle("All servers · ${all.size}")
@@ -304,7 +309,7 @@ private fun ServerRow(s: VServer, sel: Boolean, onClick: () -> Unit) {
                 if (s.pingMs >= 0) "● ${s.pingMs} ms" else "● —",
                 color = pingColor(s.pingMs), fontSize = 12.sp, fontWeight = FontWeight.Bold
             )
-            if (sel) Icon(Icons.Filled.Check, null, tint = Color(0xFF34548A), modifier = Modifier.size(16.dp))
+            if (sel) Icon(Icons.Filled.Check, null, tint = Color(0xFF16A34A), modifier = Modifier.size(16.dp))
         }
     }
 }
@@ -324,9 +329,10 @@ fun SettingsScreen(
     coreVersion: String,
     appVersion: String
 ) {
+    val uriHandler = LocalUriHandler.current
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp)) {
         Text("Settings", fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(top = 10.dp))
-        SectionTitle("Connection core — v2box style")
+        SectionTitle("Connection core")
         Card(shape = RoundedCornerShape(18.dp)) {
             Column {
                 SetRow("🧩", "Sing-box core", coreVersion.ifBlank { "VLESS · VMess · Trojan · SS · HY2" }, true, {})
@@ -342,7 +348,7 @@ fun SettingsScreen(
                 SetRow("🔗", "Auto-connect", "Connect on launch", auto, onAuto)
             }
         }
-        SectionTitle("DNS — v2box style")
+        SectionTitle("DNS")
         Card(shape = RoundedCornerShape(18.dp)) {
             Column {
                 SetRow("🌍", "Remote DNS", "8.8.8.8 · proxied domains", true, {})
@@ -354,13 +360,31 @@ fun SettingsScreen(
         Card(shape = RoundedCornerShape(18.dp)) {
             Column { SetRow("🌙", "Dark mode", "", dark, onDark) }
         }
+        SectionTitle("Help")
+        Card(shape = RoundedCornerShape(18.dp)) {
+            Column(Modifier.padding(14.dp)) {
+                Text("Add servers from Servers tab (⋮ menu): paste a link, or add a subscription URL and Refresh.", fontSize = 12.sp, color = Color.Gray)
+                Spacer(Modifier.height(6.dp))
+                Text("Press the power button to connect. If it fails, open Logs → Share and send vglass-log.txt.", fontSize = 12.sp, color = Color.Gray)
+            }
+        }
         SectionTitle("About")
         Card(shape = RoundedCornerShape(18.dp)) {
-            Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("ⓘ", fontSize = 20.sp)
-                Spacer(Modifier.width(10.dp))
-                Text("Version", Modifier.weight(1f), fontWeight = FontWeight.Bold)
-                Text(appVersion, color = Color.Gray, fontSize = 13.sp)
+            Column {
+                Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("ⓘ", fontSize = 20.sp)
+                    Spacer(Modifier.width(10.dp))
+                    Text("Version", Modifier.weight(1f), fontWeight = FontWeight.Bold)
+                    Text(appVersion, color = Color.Gray, fontSize = 13.sp)
+                }
+                Row(
+                    Modifier.fillMaxWidth().clickable { uriHandler.openUri("https://t.me/imbl1ack") }.padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("✈", fontSize = 20.sp)
+                    Spacer(Modifier.width(10.dp))
+                    Text("Created by @imbl1ack", Modifier.weight(1f), fontWeight = FontWeight.Bold)
+                }
             }
         }
         Spacer(Modifier.height(24.dp))
@@ -383,7 +407,7 @@ private fun SetRow(icon: String, title: String, sub: String, on: Boolean, toggle
 // ---------------- LOGS ----------------
 
 @Composable
-fun LogsScreen(logs: List<String>, onClear: () -> Unit, coreVersion: String, coreLog: String) {
+fun LogsScreen(logs: List<String>, onClear: () -> Unit, coreVersion: String, coreLog: String, onShare: () -> Unit) {
     Column(Modifier.fillMaxSize().padding(18.dp)) {
         Text("Logs", fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(top = 10.dp))
         Spacer(Modifier.height(8.dp))
@@ -399,7 +423,7 @@ fun LogsScreen(logs: List<String>, onClear: () -> Unit, coreVersion: String, cor
         Spacer(Modifier.height(10.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             OutlinedButton(onClear, Modifier.weight(1f)) { Text("Clear") }
-            Button({ }, Modifier.weight(1f)) { Text("Share") }
+            Button(onShare, Modifier.weight(1f)) { Text("Share") }
         }
     }
 }
@@ -408,18 +432,18 @@ fun LogsScreen(logs: List<String>, onClear: () -> Unit, coreVersion: String, cor
 private fun SubStrip(sub: SubInfo, onClick: () -> Unit) {
     Card(
         Modifier.fillMaxWidth().clickable(onClick = onClick),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
         Column(Modifier.padding(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("\ud83d\udce6", fontSize = 20.sp)
+                Text("📦", fontSize = 20.sp)
                 Spacer(Modifier.width(8.dp))
                 Column(Modifier.weight(1f)) {
                     Text("Subscription", fontWeight = FontWeight.Bold, fontSize = 13.sp)
                     Text(sub.summary(), fontSize = 11.sp, color = Color.Gray)
                 }
-                Text("\u203a", fontSize = 18.sp, color = Color.Gray)
+                Text("›", fontSize = 18.sp, color = Color.Gray)
             }
             UsageBar(sub)
         }

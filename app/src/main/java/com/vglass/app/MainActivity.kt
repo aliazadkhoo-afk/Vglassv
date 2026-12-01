@@ -132,7 +132,7 @@ class MainActivity : ComponentActivity() {
                                     mode = mode,
                                     onMode = { mode = it },
                                     onToggle = { toggleVpn() },
-                                    onPickServer = { tab = 1 }, sub = subInfo
+                                    onPickServer = { tab = 1 }, sub = subInfo, appVersion = appVersionName
                                 )
                                 1 -> ServersScreen(
                                     servers = servers,
@@ -261,6 +261,33 @@ class MainActivity : ComponentActivity() {
     private fun log(s: String) {
         logs.add(0, s)
         if (logs.size > 200) logs.removeAt(logs.size - 1)
+    }
+
+    private fun shareLogs() {
+        try {
+            val content = buildString {
+                appendLine("core: " + CoreBridge.version())
+                appendLine("lastError: " + VGlassVpnService.lastError)
+                appendLine("--- app log ---")
+                for (l in logs) appendLine(l)
+                appendLine("--- core log ---")
+                appendLine(readCoreLog())
+            }
+            val values = android.content.ContentValues().apply {
+                put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, "vglass-log.txt")
+                put(android.provider.MediaStore.MediaColumns.MIME_TYPE, "text/plain")
+                put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH, android.os.Environment.DIRECTORY_DOWNLOADS)
+            }
+            val uri = contentResolver.insert(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+                ?: throw IllegalStateException("media insert failed")
+            contentResolver.openOutputStream(uri)?.use { it.write(content.toByteArray()) }
+                ?: throw IllegalStateException("open failed")
+            log("log saved to Downloads/vglass-log.txt")
+            android.widget.Toast.makeText(this, "saved: Downloads/vglass-log.txt", android.widget.Toast.LENGTH_LONG).show()
+        } catch (e: Exception) {
+            log("log save failed: " + (e.message ?: "?"))
+            android.widget.Toast.makeText(this, "save failed", android.widget.Toast.LENGTH_LONG).show()
+        }
     }
 
     private fun readCoreLog(): String = try {

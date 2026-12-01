@@ -86,7 +86,8 @@ jobs:
           done
           gomobile bind -o ../app/libs/vglasscore.aar -target android -androidapi 21 \
             -javapkg vglasscore \
-            -tags 'with_gvisor,with_quic,with_wireguard,with_utls,with_clash_api,with_conntrack' .
+            -tags 'with_gvisor,with_quic,with_wireguard,with_utls,with_clash_api,with_conntrack' \
+            -ldflags "-X github.com/sagernet/sing-box/constant.Version=1.14.6" .
 
       - name: Unpack core (jar + jni for Gradle)
         run: |
