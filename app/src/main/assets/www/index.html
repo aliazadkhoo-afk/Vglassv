@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--acc:#e8e8ec;--acc2:#8e8e96}
+body[data-theme="silver"]{--acc:#3a3a42;--acc2:#8e8e96}
+body[data-theme="ocean"]{--acc:#38bdf8;--acc2:#818cf8}
+body[data-theme="violet"]{--acc:#c084fc;--acc2:#f472b6}
+body[data-theme="emerald"]{--acc:#34d399;--acc2:#6ee7b7}
+body[data-theme="golden"]{--acc:#e3b93c;--acc2:#8a6a14}
+body[data-theme="onyx"]{--acc:#fafafa;--acc2:#71717a}
+/* layout models: each theme rearranges the app */
+#pg-con.on{display:flex;flex-direction:column}
+body[data-layout="golden"] .stage{order:-1;padding:26px 16px 20px}
+body[data-layout="golden"] .pw{width:124px;height:124px}
+body[data-layout="golden"] .status{font-size:17px}
+body[data-layout="onyx"] .stage{padding:12px}
+body[data-layout="onyx"] .pw{width:54px;height:54px}
+body[data-layout="onyx"] .status{font-size:13px}
+body[data-layout="onyx"] .combo,body[data-layout="onyx"] .cur,body[data-layout="onyx"] .boost{padding:10px 12px}
+body[data-layout="onyx"] .tile{padding:7px 4px}
+body[data-layout="onyx"] .srv{padding:8px 2px}
+/* app models: each rearranges the whole layout */
+.qwrap{margin:-6px 0 14px}
+.nglist{display:none}
+.empty{padding:20px 8px;text-align:center;font-size:12px;opacity:.65}
+.cur{position:relative;overflow:hidden}
+.cur::after{content:"";position:absolute;top:-40%;bottom:-40%;left:-25%;width:38%;background:linear-gradient(105deg,transparent,rgba(255,255,255,.14),transparent);transform:skewX(-14deg);pointer-events:none}
+.cur .flag{font-size:27px;filter:drop-shadow(0 2px 6px rgba(0,0,0,.45))}
+.credit{display:flex;align-items:center;justify-content:center;gap:8px;padding:14px 2px 6px;font-size:11px}
+.credit span{opacity:.6}
+.tgb{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:800;color:#fff;text-decoration:none;background:linear-gradient(135deg,#37aee2,#1e96c8);padding:8px 18px;border-radius:99px;box-shadow:0 4px 18px rgba(55,174,226,.45),inset 0 1px 0 rgba(255,255,255,.4);transition:transform .15s}
+.tgb:active{transform:scale(.94)}
+.g2{color:#22c55e}
+body[data-theme="silver"] .g2{color:#15803d}body[data-theme="silver"] .g{color:#65a30d}body[data-theme="silver"] .y{color:#b45309}body[data-theme="silver"] .r{color:#dc2626}
+body[data-layout="list"] .stage{order:-2;padding:10px 12px}
+body[data-layout="list"] .status{font-size:13px}
+body[data-layout="list"] .pw{width:56px;height:56px}
+body[data-layout="list"] .cur{order:-1}
+body[data-layout="list"] .nglist{display:block;order:1}
+body[data-layout="list"] .boost{order:2}
+body[data-layout="list"] .qwrap{order:3}
+body[data-layout="list"] .combo{order:4;position:sticky;bottom:86px;z-index:30}
+body[data-layout="hero"] .combo{order:-1;flex-direction:column;text-align:center;padding:24px 16px;gap:12px}
+body[data-layout="hero"] .pw{width:110px;height:110px}
+body[data-layout="hero"] .subinfo{width:100%}
+body[data-layout="hero"] .subinfo .row{justify-content:center}
+body[data-layout="hero"] .qwrap{order:0}
+body[data-layout="hero"] .stage{order:1}
+body[data-layout="hero"] .cur{order:2}
+body[data-layout="hero"] .boost{order:3}
+body[data-layout="stats"] .stage{order:-1;padding:14px}
+body[data-layout="stats"] .status{font-size:13px;opacity:.7}
+body[data-layout="stats"] .stats span{font-size:14px;font-weight:800;padding:9px 18px}
+body[data-layout="stats"] .pw{width:60px;height:60px}
+body[data-layout="stats"] .boost{order:1}
+body[data-layout="stats"] .cur{order:2;border-color:var(--acc)}
+body[data-layout="stats"] .qwrap{order:3}
+body[data-layout="stats"] .combo{order:4}
+body[data-layout="nova"] .stage{order:-1;display:flex;flex-direction:column;align-items:center;padding:26px 16px 20px}
+body[data-layout="nova"] .stage .pw{width:120px;height:120px}
+body[data-layout="nova"] .status{font-size:17px;margin-top:14px}
+body[data-layout="nova"] .qwrap{order:0}
+body[data-layout="nova"] .combo{order:1}
+body[data-layout="nova"] .cur{order:2}
+body[data-layout="nova"] .boost{order:3}
+body[data-layout="nova"] .fast{background:linear-gradient(135deg,var(--acc),var(--acc2));padding:14px}
+body{--blur:12px;min-height:100vh;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#f2f2f6;background:linear-gradient(160deg,#17171c,#232329 55%,#101014)}
+body[data-font="tahoma"]{font-family:Tahoma,Vazirmatn,system-ui,sans-serif}
+body[data-font="serif"]{font-family:Georgia,"Times New Roman",serif}
+body[data-font="round"]{font-family:ui-rounded,"SF Pro Rounded",system-ui,sans-serif}
+body[data-font="syslight"]{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-weight:300}
+body[data-theme="golden"]{color:#fdf6e3;background:linear-gradient(160deg,#171006,#2b2110 55%,#0c0803)}
+body[data-theme="onyx"]{color:#f2f2f6;background:linear-gradient(160deg,#000000,#0b0b0e 60%,#000000)}
+body[data-theme="silver"]{color:#191920;background:linear-gradient(160deg,#d7d8de,#efeff3 55%,#c9cad2)}
+body[data-theme="ocean"]{color:#eef6ff;background:linear-gradient(160deg,#04121f,#0a2a44 55%,#030a12)}
+body[data-theme="violet"]{color:#f5efff;background:linear-gradient(160deg,#150a26,#2c1650 55%,#0b0616)}
+body[data-theme="emerald"]{color:#ecfdf5;background:linear-gradient(160deg,#04150f,#0a2e22 55%,#020a07)}
+.orb{position:fixed;border-radius:50%;filter:blur(70px);opacity:.55;pointer-events:none;z-index:0}
+.o1{width:360px;height:360px;top:-130px;inset-inline-end:-110px;background:#6b6b76;animation:drift 12s ease-in-out infinite alternate}
+.o2{width:320px;height:320px;bottom:-120px;inset-inline-start:-100px;background:#3c3c46;animation:drift 14s ease-in-out infinite alternate-reverse}
+body[data-theme="silver"] .o1{background:#ffffff}body[data-theme="silver"] .o2{background:#aab0c0}
+body[data-theme="ocean"] .o1{background:#0ea5e9}body[data-theme="ocean"] .o2{background:#1e3a8a}
+body[data-theme="violet"] .o1{background:#a855f7}body[data-theme="violet"] .o2{background:#ec4899}
+body[data-theme="emerald"] .o1{background:#10b981}body[data-theme="emerald"] .o2{background:#065f46}
+body[data-theme="golden"] .o1{background:#b8860b}body[data-theme="golden"] .o2{background:#5c430c}
+body[data-theme="golden"] .orb{opacity:.4}
+body[data-theme="onyx"] .o1{background:#3f3f46}body[data-theme="onyx"] .o2{background:#18181b}
+body[data-theme="onyx"] .orb{opacity:.35}
+@keyframes drift{from{transform:translate(0,0) scale(1)}to{transform:translate(-46px,54px) scale(1.16)}}
+.wrap{max-width:460px;margin:0 auto;padding:0 16px 130px;position:relative;z-index:1}
+header{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:10px;padding:14px 8px;margin:0 -8px;background:rgba(20,20,26,.35);backdrop-filter:blur(var(--blur));-webkit-backdrop-filter:blur(var(--blur));border-bottom:1px solid transparent;transition:all .3s}
+header.scrolled{background:rgba(20,20,26,.6);backdrop-filter:blur(var(--blur)) saturate(1.4);-webkit-backdrop-filter:blur(var(--blur)) saturate(1.4);border-bottom:1px solid rgba(255,255,255,.14)}
+body[data-theme="silver"] header{background:rgba(240,240,245,.4)}
+body[data-theme="silver"] header.scrolled{background:rgba(240,240,245,.8);border-bottom:1px solid rgba(0,0,0,.1)}
+.logo{width:36px;height:36px;border-radius:12px;background:linear-gradient(135deg,#ffffff,#8e8e96);display:flex;align-items:center;justify-content:center;font-size:17px;color:#111;box-shadow:0 4px 18px rgba(0,0,0,.4)}
+body[data-theme="ocean"] .logo{background:linear-gradient(135deg,#38bdf8,#1e40af);color:#fff}
+body[data-theme="violet"] .logo{background:linear-gradient(135deg,#c084fc,#db2777);color:#fff}
+body[data-theme="emerald"] .logo{background:linear-gradient(135deg,#34d399,#065f46);color:#fff}
+body[data-theme="golden"] .logo{background:linear-gradient(135deg,#f6d878,#8a6a14);color:#231a05}
+body[data-theme="onyx"] .logo{background:linear-gradient(135deg,#fafafa,#52525b);color:#000}
+header h1{font-size:17px;font-weight:800;letter-spacing:.5px}
+.ver{font-size:10px;opacity:.65;border:1px solid rgba(140,140,150,.5);border-radius:99px;padding:3px 10px;margin-inline-start:auto}
+.glass{position:relative;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.2);border-radius:22px;backdrop-filter:blur(var(--blur)) saturate(1.25);-webkit-backdrop-filter:blur(var(--blur)) saturate(1.25);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),inset 0 -1px 0 rgba(255,255,255,.07),0 14px 40px rgba(0,0,0,.4);overflow:hidden}
+.glass::before{content:"";position:absolute;top:0;left:10%;right:10%;height:1px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.75),transparent);pointer-events:none}
+body[data-theme="silver"] .glass{background:rgba(255,255,255,.5);border-color:rgba(255,255,255,.7);box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 14px 34px rgba(60,60,80,.18)}
+.combo{padding:16px;margin:14px 0;display:flex;align-items:center;gap:14px}
+.pw{position:relative;width:68px;height:68px;border:none;background:none;cursor:pointer;flex:none;padding:0;transition:transform .15s;color:var(--acc)}
+.pw:active{transform:scale(.92)}
+.ring{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,#43434c,#43434c,#43434c,var(--acc),#43434c,#43434c,#43434c);animation:spin 6s linear infinite paused;filter:brightness(.9)}
+.pw.on .ring{animation-play-state:running;filter:brightness(1.15)}
+.disc{position:absolute;inset:6px;border-radius:50%;background:radial-gradient(circle at 36% 30%,#33333b,#0b0b0e 72%);display:flex;align-items:center;justify-content:center;box-shadow:inset 0 2px 8px rgba(255,255,255,.2)}
+body[data-theme="silver"] .disc{background:radial-gradient(circle at 36% 30%,#ffffff,#c9cad4 72%)}
+@keyframes spin{to{transform:rotate(360deg)}}
+.pw .pw-ic,.pw .ck{width:36%;height:36%}
+.pw .ck{display:none}
+.pw.on .pw-ic{display:none}
+.pw.on .ck{display:block}
+.pw.on .ck path{stroke-dasharray:100;stroke-dashoffset:100;animation:ckdraw 2.8s ease-in-out infinite}
+@keyframes ckdraw{0%{stroke-dashoffset:100;opacity:1}30%{stroke-dashoffset:0;opacity:1}62%{stroke-dashoffset:0;opacity:1}78%{stroke-dashoffset:0;opacity:0}100%{stroke-dashoffset:100;opacity:0}}
+.blurwrap{display:flex;align-items:center;gap:12px;padding:12px 2px}
+.blurwrap input[type=range]{flex:1;-webkit-appearance:none;appearance:none;height:5px;border-radius:99px;background:rgba(140,140,150,.35);outline:none;cursor:pointer}
+.blurwrap input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 2px 12px rgba(0,0,0,.5),0 0 0 5px rgba(255,255,255,.12);cursor:pointer}
+.blurwrap input[type=range]::-moz-range-thumb{width:22px;height:22px;border:none;border-radius:50%;background:#fff;box-shadow:0 2px 12px rgba(0,0,0,.5)}
+.blurval{font-size:11px;opacity:.65;min-width:38px;text-align:end}
+.subinfo{flex:1;min-width:0}
+.subinfo .nm{font-size:11px;font-weight:800;opacity:.65}
+.subinfo .big{font-size:16px;font-weight:900;margin-top:1px}
+.subinfo .row{display:flex;gap:6px;margin-top:7px;flex-wrap:wrap}
+.subinfo .row span{font-size:10px;background:rgba(140,140,150,.18);border:1px solid rgba(140,140,150,.35);border-radius:99px;padding:4px 11px}
+.qbar{height:8px;border-radius:99px;background:rgba(140,140,150,.28);margin:12px 16px 14px;overflow:hidden}
+.qbar i{display:block;height:100%;width:38%;border-radius:99px;background:linear-gradient(90deg,#6b6b76,#e8e8ec);box-shadow:0 0 10px rgba(255,255,255,.35)}
+.stage{padding:18px 16px;margin-bottom:14px;text-align:center}
+.status{font-size:15px;font-weight:800}
+.st-off{opacity:.6}.st-on{color:#4ade80;text-shadow:0 0 16px rgba(74,222,128,.6)}
+body[data-theme="silver"] .st-on{color:#15803d;text-shadow:none}
+.stats{display:flex;gap:7px;justify-content:center;margin-top:10px;flex-wrap:wrap}
+.stats span{font-size:11px;background:rgba(140,140,150,.16);border:1px solid rgba(140,140,150,.3);border-radius:99px;padding:5px 12px}
+.seg{display:flex;background:rgba(140,140,150,.16);border:1px solid rgba(140,140,150,.3);border-radius:99px;padding:4px;margin-top:13px}
+.seg button{flex:1;border:none;background:none;color:inherit;opacity:.6;font-family:inherit;font-size:12px;border-radius:99px;padding:8px;cursor:pointer}
+.seg button.on{background:#f2f2f6;color:#111;font-weight:800;opacity:1;box-shadow:0 2px 12px rgba(0,0,0,.4)}
+.cur{padding:12px 15px;margin-bottom:14px;display:flex;align-items:center;gap:11px}
+.cur .flag{font-size:24px}
+.cur .nm{font-size:13px;font-weight:800}
+.cur .pr{font-size:11px;opacity:.6}
+.cur .go{margin-inline-start:auto;font-size:12px;color:inherit;border:1px solid rgba(140,140,150,.55);border-radius:99px;padding:6px 16px;background:rgba(140,140,150,.12);font-family:inherit;cursor:pointer}
+.boost{padding:14px 15px;margin-bottom:14px}
+.boost h3{font-size:13px;font-weight:800;margin-bottom:10px}
+.tiles{display:flex;gap:8px}
+.tile{flex:1;background:rgba(140,140,150,.12);border:1px solid rgba(140,140,150,.25);border-radius:15px;padding:10px 6px;text-align:center}
+.tile b{font-size:15px;display:block}
+.tile small{font-size:9px;opacity:.6}
+.fast{width:100%;margin-top:10px;border:none;border-radius:14px;padding:12px;font-family:inherit;font-size:13px;font-weight:900;cursor:pointer;background:linear-gradient(135deg,#f2f2f6,#9a9aa4);color:#111}
+.stickhead{position:sticky;top:63px;z-index:40;display:flex;align-items:center;gap:8px;padding:10px 8px;margin:0 -8px;background:rgba(20,20,26,.35);backdrop-filter:blur(var(--blur));-webkit-backdrop-filter:blur(var(--blur));transition:all .3s}
+.stickhead.scrolled{background:rgba(20,20,26,.62);backdrop-filter:blur(var(--blur)) saturate(1.4);-webkit-backdrop-filter:blur(var(--blur)) saturate(1.4)}
+body[data-theme="silver"] .stickhead{background:rgba(240,240,245,.4)}
+body[data-theme="silver"] .stickhead.scrolled{background:rgba(240,240,245,.85)}
+.stickhead h2{font-size:14px;font-weight:800}
+.stickhead .tools{margin-inline-start:auto;display:flex;gap:6px}
+.tool{font-size:11px;border:1px solid rgba(140,140,150,.5);background:rgba(140,140,150,.14);color:inherit;border-radius:99px;padding:6px 12px;font-family:inherit;cursor:pointer}
+.list{padding:6px 14px 12px;margin-bottom:14px}
+.srv{position:relative;display:flex;align-items:center;gap:10px;padding:12px 4px;border-bottom:1px solid rgba(140,140,150,.18);cursor:pointer;overflow:hidden}
+.srv:last-child{border:none}
+.grpT{font-size:11px;font-weight:800;opacity:.55;padding:10px 4px 2px;letter-spacing:.4px}
+.grph{display:flex;align-items:center;gap:10px;padding:11px 12px;margin:8px 0;cursor:pointer;border:1px solid rgba(140,140,150,.3);border-radius:14px;background:rgba(140,140,150,.08)}
+.grph .nm{font-size:13px;font-weight:800}
+.gsub{font-size:10px;opacity:.6;margin-top:2px}
+.chev{font-size:11px;opacity:.7;display:inline-block;transition:transform .2s}
+.grph.open .chev{transform:rotate(90deg)}
+.gitems{border-inline-start:2px solid rgba(140,140,150,.3);margin-inline-start:8px;padding-inline-start:6px}
+.flagbg{position:absolute;inset-inline-end:-10px;top:50%;transform:translateY(-50%);font-size:66px;filter:blur(5px);opacity:.4;pointer-events:none}
+.srv .flag{font-size:22px;position:relative}
+.srv .nm{font-size:13px;font-weight:700;position:relative}
+.srv .pill{font-size:10px;opacity:.6;border:1px solid rgba(140,140,150,.45);border-radius:6px;padding:1px 7px;margin-top:3px;display:inline-block;position:relative}
+.ping{margin-inline-start:auto;font-size:12px;font-weight:800;position:relative}
+.g{color:#4ade80}.y{color:#eab308}.r{color:#f87171}
+body[data-theme="silver"] .g{color:#15803d}body[data-theme="silver"] .y{color:#b45309}body[data-theme="silver"] .r{color:#dc2626}
+.sdot{width:8px;height:8px;border-radius:50%;background:#555;flex:none;position:relative}
+.srv.sel .sdot{background:var(--acc);box-shadow:0 0 8px var(--acc)}
+.addrow{display:flex;gap:8px;margin-top:10px}
+.addrow button{flex:1;border-radius:13px;padding:11px;font-family:inherit;font-size:12px;font-weight:800;cursor:pointer;border:1px solid rgba(140,140,150,.5);background:rgba(140,140,150,.12);color:inherit}
+.addrow button.primary{background:#f2f2f6;color:#111;border:none}
+.setrow{display:flex;align-items:center;gap:10px;padding:12px 2px;border-bottom:1px solid rgba(140,140,150,.18)}
+.setrow:last-child{border:none}
+.setrow .t{font-size:13px;font-weight:700}
+.setrow .d{font-size:11px;opacity:.6}
+.sw{margin-inline-start:auto;width:46px;height:26px;border-radius:99px;background:#4b4b53;border:none;cursor:pointer;position:relative;transition:background .2s;flex:none}
+.sw::after{content:"";position:absolute;top:3px;inset-inline-start:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .2s}
+.sw.on{background:#e8e8ec}
+.sw.on::after{transform:translateX(20px);background:#111}
+.optrow{display:flex;gap:7px;flex-wrap:wrap;margin:2px 0 10px}
+.opt{font-size:11px;border:1px solid rgba(140,140,150,.5);background:none;color:inherit;border-radius:12px;padding:8px 13px;font-family:inherit;cursor:pointer}
+.opt.on{background:#f2f2f6;color:#111;font-weight:800;border-color:#f2f2f6}
+.opt small{display:block;font-size:9px;font-weight:400;opacity:.65;margin-top:2px}
+.kv{display:flex;padding:11px 2px;border-bottom:1px solid rgba(140,140,150,.18);font-size:12px}
+.kv:last-child{border:none}
+.kv span:last-child{margin-inline-start:auto;opacity:.65}
+.logbox{font-size:11px;line-height:2;direction:ltr;text-align:left}
+.logbox div{border-bottom:1px dashed rgba(140,140,150,.3);padding:2px 0}
+.page{display:none}.page.on{display:block}
+nav{position:fixed;bottom:12px;left:12px;right:12px;max-width:436px;margin:0 auto;display:flex;background:rgba(22,22,28,.55);border:1px solid rgba(255,255,255,.2);border-radius:22px;padding:8px;backdrop-filter:blur(var(--blur)) saturate(1.4);-webkit-backdrop-filter:blur(var(--blur)) saturate(1.4);z-index:60;box-shadow:0 12px 40px rgba(0,0,0,.5)}
+body[data-theme="silver"] nav{background:rgba(255,255,255,.72)}
+nav button{flex:1;background:none;border:none;color:#8e8e96;font-family:inherit;font-size:10px;padding:8px 0;border-radius:15px;cursor:pointer}
+nav button.on{background:rgba(140,140,150,.3);color:#fff;font-weight:800}
+body.light nav button.on,body[data-theme="silver"] nav button.on{color:#111}
+nav button span{font-size:18px;display:block;margin-bottom:1px}
+.toast{position:fixed;bottom:96px;left:50%;transform:translateX(-50%);background:#1a1a1f;color:#fff;padding:10px 22px;border-radius:12px;font-size:13px;display:none;z-index:70;border:1px solid rgba(255,255,255,.15)}
+.pad{padding:6px 14px 12px;margin-bottom:14px}
+h2.sec{font-size:14px;font-weight:800;margin:2px 4px 10px}
+</style>
+</head>
+<body data-theme="golden">
+<div class="orb o1"></div><div class="orb o2"></div>
+<div class="wrap">
+<header id="hdr"><div class="logo">⌁</div><h1>VGlass</h1><span class="ver" id="verTop">0.2.24</span></header>
+
+<div class="page on" id="pg-con">
+<div class="glass combo">
+<button class="pw" id="pwBtn" onclick="togglePw()"><span class="ring"></span>
+<span class="disc">
+<svg class="pw-ic" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 3v8"/><path d="M6.2 6.5a8 8 0 1 0 11.6 0"/></svg>
+<svg class="ck" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7" pathLength="100"/></svg>
+</span>
+</button>
+<div class="subinfo">
+<div class="nm" data-i="subname">Subscription</div>
+<div class="big" id="subBig">12.4 GB · 23 days</div>
+<div class="row"><span id="subVol">12.4 GB left</span><span id="subDays">23 days left</span></div>
+</div>
+</div>
+<div class="glass qwrap"><div class="qbar" style="margin:12px 16px"><i id="subBar"></i></div></div>
+
+<div class="glass stage">
+<div class="status st-off" id="stTx">Disconnected</div>
+<div class="stats"><span id="tmTx">idle</span><span id="spTx">0 KB/s</span></div>
+<div class="seg" id="segRow"><button onclick="setMode(0)">Global</button><button onclick="setMode(1)">Direct</button><button class="on" onclick="setMode(2)">Auto</button></div>
+</div>
+
+<div class="glass cur">
+<span class="flagbg" id="curBg">🇩🇪</span>
+<span class="flag" id="curFlag">🇩🇪</span>
+<div><div class="nm" id="curName">Germany 03</div><div class="pr" id="curProto">VLESS · selected</div></div>
+<button class="go" onclick="go(1)" data-i="change">Change</button>
+</div>
+
+<div class="glass boost">
+<h3 data-i="quick">Quick boost</h3>
+<div class="tiles">
+<div class="tile"><b id="tToday">340 MB</b><small data-i="today">used today</small></div>
+<div class="tile"><b id="tBest" class="g2">52 ms</b><small data-i="best">best ping</small></div>
+<div class="tile"><b id="tSess">12</b><small data-i="sess">sessions</small></div>
+</div>
+<button class="fast" onclick="fastest()" data-i="fast">Connect fastest server</button>
+</div>
+<div class="glass list nglist"><h2 class="sec" data-i="servers">Servers</h2><div id="srvListHome"></div></div>
+</div>
+
+<div class="page" id="pg-srv">
+<div class="stickhead" id="srvHead"><h2 data-i="servers">Servers</h2><div class="tools">
+<button class="tool" onclick="pingAll()">Ping</button>
+<button class="tool" onclick="sortPing()">Sort</button>
+<button class="tool" onclick="refreshSub()" data-i="refresh">Refresh</button>
+</div></div>
+<div class="glass list"><div id="srvList"></div>
+<div class="addrow"><button onclick="addLink()" data-i="addlink">+ Add link</button><button class="primary" onclick="addSub()" data-i="addsub">+ Add subscription</button></div>
+</div>
+</div>
+
+<div class="page" id="pg-set">
+<div class="glass pad"><h2 class="sec" data-i="appear">Appearance</h2>
+<div class="setrow"><div><div class="t" data-i="model">App model</div><div class="d" data-i="modeld">Changes the whole layout</div></div></div>
+<div class="optrow" id="modelRow">
+<button class="opt" onclick="setModel('classic',this)">Classic<small>main design</small></button>
+<button class="opt" onclick="setModel('list',this)">List<small>servers first</small></button>
+<button class="opt" onclick="setModel('hero',this)">Hero<small>big power</small></button>
+<button class="opt on" onclick="setModel('stats',this)">Stats<small>numbers first</small></button>
+<button class="opt" onclick="setModel('nova',this)">Nova<small>power center</small></button>
+</div>
+<div class="setrow"><div><div class="t" data-i="theme">App theme</div><div class="d" data-i="themed">Whole app look</div></div></div>
+<div class="optrow" id="themeRow">
+<button class="opt" onclick="setTheme('graphite',this)">Graphite<small>dark gray</small></button>
+<button class="opt" onclick="setTheme('silver',this)">Silver<small>light gray</small></button>
+<button class="opt" onclick="setTheme('ocean',this)">Ocean<small>deep blue</small></button>
+<button class="opt" onclick="setTheme('violet',this)">Violet<small>dusk purple</small></button>
+<button class="opt" onclick="setTheme('emerald',this)">Emerald<small>forest green</small></button>
+<button class="opt on" onclick="setTheme('golden',this)">Golden<small>warm gold</small></button>
+<button class="opt" onclick="setTheme('onyx',this)">Onyx<small>pure black</small></button>
+</div>
+<div class="setrow"><div><div class="t" data-i="font">Font</div><div class="d" data-i="fontd">Pick your typeface</div></div></div>
+<div class="optrow" id="fontRow">
+<button class="opt on" onclick="setFont('system',this)">System<small>default</small></button>
+<button class="opt" onclick="setFont('syslight',this)">Light<small>thin</small></button>
+<button class="opt" onclick="setFont('tahoma',this)">Tahoma<small>clean</small></button>
+<button class="opt" onclick="setFont('serif',this)">Serif<small>classic</small></button>
+<button class="opt" onclick="setFont('round',this)">Rounded<small>soft</small></button>
+</div>
+<div class="setrow"><div><div class="t" data-i="blur">Glass blur</div><div class="d" data-i="blurd">More or less frost</div></div></div>
+<div class="blurwrap"><input type="range" id="blurRange" min="0" max="24" value="12" oninput="setBlur(this.value)"><span class="blurval" id="blurVal">12</span></div>
+<div class="setrow"><div><div class="t" data-i="lang">Language</div><div class="d">EN / FA</div></div></div>
+<div class="optrow" id="langRow">
+<button class="opt on" onclick="setLang('en')">English</button>
+<button class="opt" onclick="setLang('fa')">فارسی</button>
+<button class="opt" onclick="setLang('ar')">العربية</button>
+<button class="opt" onclick="setLang('ru')">Русский</button>
+<button class="opt" onclick="setLang('tr')">Türkçe</button>
+</div>
+</div>
+<div class="glass pad"><h2 class="sec" data-i="conn">Connection</h2>
+<div class="setrow"><div><div class="t">Kill switch</div><div class="d" data-i="killd">Block net when VPN drops</div></div><button class="sw on" onclick="this.classList.toggle('on')"></button></div>
+<div class="setrow"><div><div class="t" data-i="auto">Auto connect</div><div class="d" data-i="autod">Connect on app start</div></div><button class="sw" onclick="this.classList.toggle('on')"></button></div>
+<div class="setrow"><div><div class="t">TUN mode</div><div class="d" data-i="tund">Full-device tunnel</div></div><button class="sw on" onclick="this.classList.toggle('on')"></button></div>
+</div>
+<div class="glass pad"><h2 class="sec" data-i="help">Help</h2>
+<div class="setrow"><div><div class="t" data-i="hadd">Add servers</div><div class="d" data-i="haddd">Paste a vless/vmess/trojan/ss link with + Add link, or a subscription URL with + Add subscription.</div></div></div>
+<div class="setrow"><div><div class="t" data-i="hping">Ping colors</div><div class="d"><span class="g2">●</span> under 100 · <span class="g">●</span> 100-200 · <span class="y">●</span> 200-400 · <span class="r">●</span> over 400 ms</div></div></div>
+<div class="setrow"><div><div class="t" data-i="hmodes">Modes</div><div class="d" data-i="hmodesd">Global routes everything via VPN · Direct bypasses VPN · Auto picks per rules.</div></div></div>
+<div class="setrow"><div><div class="t" data-i="hquota">Quota</div><div class="d" data-i="hquotad">The subscription card shows remaining GB and days from your provider.</div></div></div>
+<div class="setrow"><div><div class="t" data-i="hkill">Kill switch</div><div class="d" data-i="hkilld">Blocks all internet if the VPN drops.</div></div></div>
+<div class="credit"><span data-i="by">Created by</span><a class="tgb" href="https://t.me/imbl1ack" target="_blank" rel="noopener">✈ @imbl1ack</a></div>
+</div>
+<div class="glass pad"><h2 class="sec" data-i="about">About</h2>
+<div class="kv"><span data-i="appv">App version</span><span id="verAbout">0.2.24</span></div>
+<div class="kv"><span>Core</span><span id="coreAbout">vglass-core / sing-box 1.14.6</span></div>
+<div class="kv"><span>Mode</span><span id="aboutMode">Auto</span></div>
+</div>
+</div>
+
+<div class="page" id="pg-log">
+<div class="glass pad"><h2 class="sec" data-i="logs">Logs</h2><div class="logbox" id="logBox">
+<div>(ready) VGlass</div>
+</div>
+<div class="addrow"><button onclick="clearLog()" data-i="clear">Clear</button><button class="primary" onclick="copyLog()" data-i="copy">Copy</button></div>
+</div>
+</div>
+
+</div>
+<nav>
+<button class="on" onclick="go(0)"><span>◉</span><em data-i="navcon">Connect</em></button>
+<button onclick="go(1)"><span>☰</span><em data-i="navsrv">Servers</em></button>
+<button onclick="go(2)"><span>◍</span><em data-i="navset">Setup</em></button>
+<button onclick="go(3)"><span>≡</span><em data-i="navlog">Logs</em></button>
+</nav>
+<div class="toast" id="toast"></div>
+<script>
+const I18N={
+en:{subname:"Subscription",change:"Change",servers:"Servers",refresh:"Refresh",addlink:"+ Add link",addsub:"+ Add subscription",appear:"Appearance",theme:"App theme",themed:"Whole app look",font:"Font",fontd:"Pick your typeface",lang:"Language",conn:"Connection",killd:"Block net when VPN drops",auto:"Auto connect",autod:"Connect on app start",tund:"Full-device tunnel",about:"About",appv:"App version",logs:"Logs",clear:"Clear",copy:"Copy",navcon:"Connect",navsrv:"Servers",navset:"Setup",navlog:"Logs",quick:"Quick boost",today:"used today",best:"best ping",sess:"sessions",fast:"Connect fastest server",on:"Connected",off:"Disconnected",idle:"idle",model:"App model",modeld:"Changes the whole layout",help:"Help",hadd:"Add servers",haddd:"Paste a vless/vmess/trojan/ss link with + Add link, or a subscription URL with + Add subscription.",hping:"Ping colors",hmodes:"Modes",hmodesd:"Global routes everything via VPN · Direct bypasses VPN · Auto picks per rules.",hquota:"Quota",hquotad:"The subscription card shows remaining GB and days from your provider.",hkill:"Kill switch",hkilld:"Blocks all internet if the VPN drops.",empty:"No servers yet — add one below",addfirst:"Add a server first",testing:"Testing all…",by:"Created by",lname:"English",singles:"Single servers",subsT:"Subscriptions",pinged:"Ping updated",sorted:"Sorted",refreshed:"Subscription refreshed",cleared:"Cleared",copied:"Copied (demo)",pastelnk:"Paste a link in the real app",pastesub:"Paste a sub URL in the real app",blur:"Glass blur",blurd:"More or less frost"},
+fa:{subname:"اشتراک",change:"تعویض",servers:"سرورها",refresh:"تازه‌سازی",addlink:"+ افزودن لینک",addsub:"+ افزودن اشتراک",appear:"ظاهر",theme:"تم برنامه",themed:"قیافه کل برنامه",font:"فونت",fontd:"فونت را انتخاب کن",lang:"زبان",conn:"اتصال",killd:"قطع اینترنت بدون VPN",auto:"اتصال خودکار",autod:"وصل شدن هنگام باز شدن",tund:"تونل کامل دستگاه",about:"درباره",appv:"نسخه برنامه",logs:"لاگ‌ها",clear:"پاک کردن",copy:"کپی",navcon:"اتصال",navsrv:"سرورها",navset:"تنظیمات",navlog:"لاگ‌ها",quick:"تقویت سریع",today:"مصرف امروز",best:"بهترین پینگ",sess:"نشست‌ها",fast:"اتصال به سریع‌ترین سرور",on:"متصل",off:"قطع",idle:"آماده",model:"مدل برنامه",modeld:"چینش کل برنامه عوض می‌شود",help:"راهنما",hadd:"افزودن سرور",haddd:"با «+ افزودن لینک» لینک vless یا vmess را بچسبان، یا با «+ افزودن اشتراک» لینک اشتراک بده.",hping:"رنگ پینگ",hmodes:"حالت‌ها",hmodesd:"گلوبال همه‌چیز را از VPN می‌برد · مستقیم بدون VPN وصل می‌شود · خودکار طبق rule انتخاب می‌کند.",hquota:"سهمیه",hquotad:"کارت اشتراک حجم و روزهای باقی‌مانده را از سرویس‌دهنده نشان می‌دهد.",hkill:"کیل‌سوییچ",hkilld:"اگر VPN قطع شود اینترنت را کامل می‌بندد.",empty:"هنوز سروری نیست — از پایین اضافه کن",addfirst:"اول یک سرور اضافه کن",testing:"در حال تست…",by:"ساخته شده توسط",lname:"فارسی",singles:"سرورهای تکی",subsT:"اشتراک‌ها",pinged:"پینگ به‌روز شد",sorted:"مرتب شد",refreshed:"اشتراک تازه شد",cleared:"پاک شد",copied:"کپی شد (نمایشی)",pastelnk:"در برنامه واقعی لینک را بچسبان",pastesub:"در برنامه واقعی لینک اشتراک را بچسبان",blur:"بلور شیشه",blurd:"کم و زیاد کردن شیشه"},ar:{subname:"الاشتراك",change:"تغيير",servers:"الخوادم",refresh:"تحديث",addlink:"+ إضافة رابط",addsub:"+ إضافة اشتراك",appear:"المظهر",theme:"سمة التطبيق",themed:"شكل التطبيق بالكامل",font:"الخط",fontd:"اختر الخط",lang:"اللغة",conn:"الاتصال",killd:"حجب الإنترنت عند انقطاع VPN",auto:"اتصال تلقائي",autod:"الاتصال عند فتح التطبيق",tund:"نفق كامل للجهاز",about:"حول",appv:"إصدار التطبيق",logs:"السجلات",clear:"مسح",copy:"نسخ",navcon:"اتصال",navsrv:"الخوادم",navset:"الإعدادات",navlog:"السجلات",quick:"تعزيز سريع",today:"المستهلَك اليوم",best:"أفضل بينغ",sess:"الجلسات",fast:"الاتصال بأسرع خادم",on:"متصل",off:"غير متصل",idle:"جاهز",model:"نموذج التطبيق",modeld:"يغيّر تخطيط التطبيق بالكامل",help:"مساعدة",hadd:"إضافة الخوادم",haddd:"الصق رابط vless/vmess مع + إضافة رابط، أو رابط الاشتراك مع + إضافة اشتراك.",hping:"ألوان البينغ",hmodes:"الأوضاع",hmodesd:"الشامل يمرر كل شيء عبر VPN · المباشر بدون VPN · التلقائي حسب القواعد.",hquota:"الحصة",hquotad:"بطاقة الاشتراك تعرض الغيغابايت والأيام المتبقية من المزود.",hkill:"مفتاح القتل",hkilld:"يحجب الإنترنت تمامًا عند انقطاع VPN.",empty:"لا خوادم بعد — أضف واحدًا بالأسفل",addfirst:"أضف خادمًا أولًا",testing:"جارٍ اختبار الكل…",by:"صُنع بواسطة",lname:"العربية",singles:"خوادم مفردة",subsT:"الاشتراكات",pinged:"تم تحديث البينغ",sorted:"تم الفرز",refreshed:"تم تحديث الاشتراك",cleared:"تم المسح",copied:"تم النسخ (تجريبي)",pastelnk:"الصق رابطًا في التطبيق الحقيقي",pastesub:"الصق رابط اشتراك في التطبيق الحقيقي",blur:"ضبابية الزجاج",blurd:"زجاج أكثر أو أقل"},ru:{subname:"Подписка",change:"Сменить",servers:"Серверы",refresh:"Обновить",addlink:"+ Добавить ссылку",addsub:"+ Добавить подписку",appear:"Внешний вид",theme:"Тема приложения",themed:"Весь вид приложения",font:"Шрифт",fontd:"Выберите шрифт",lang:"Язык",conn:"Подключение",killd:"Блокировать интернет при обрыве VPN",auto:"Автоподключение",autod:"Подключаться при запуске",tund:"Полный туннель устройства",about:"О программе",appv:"Версия приложения",logs:"Логи",clear:"Очистить",copy:"Копировать",navcon:"Подключить",navsrv:"Серверы",navset:"Настройки",navlog:"Логи",quick:"Быстрый буст",today:"потрачено сегодня",best:"лучший пинг",sess:"сессии",fast:"Подключить быстрейший",on:"Подключено",off:"Отключено",idle:"готов",model:"Модель приложения",modeld:"Меняет весь макет",help:"Помощь",hadd:"Добавление серверов",haddd:"Вставьте ссылку vless/vmess через + Добавить ссылку, или URL подписки через + Добавить подписку.",hping:"Цвета пинга",hmodes:"Режимы",hmodesd:"Глобальный ведёт всё через VPN · Прямой без VPN · Авто по правилам.",hquota:"Квота",hquotad:"Карточка подписки показывает остаток ГБ и дней от провайдера.",hkill:"Kill switch",hkilld:"Полностью блокирует интернет при обрыве VPN.",empty:"Серверов пока нет — добавьте ниже",addfirst:"Сначала добавьте сервер",testing:"Тестирую все…",by:"Создано",lname:"Русский",singles:"Одиночные серверы",subsT:"Подписки",pinged:"Пинг обновлён",sorted:"Отсортировано",refreshed:"Подписка обновлена",cleared:"Очищено",copied:"Скопировано (демо)",pastelnk:"Вставьте ссылку в настоящем приложении",pastesub:"Вставьте URL подписки в настоящем приложении",blur:"Размытие стекла",blurd:"Больше или меньше матовости"},tr:{subname:"Abonelik",change:"Değiştir",servers:"Sunucular",refresh:"Yenile",addlink:"+ Bağlantı ekle",addsub:"+ Abonelik ekle",appear:"Görünüm",theme:"Uygulama teması",themed:"Tüm uygulama görünümü",font:"Yazı tipi",fontd:"Yazı tipini seç",lang:"Dil",conn:"Bağlantı",killd:"VPN kesilirse interneti engelle",auto:"Otomatik bağlan",autod:"Açılışta bağlan",tund:"Tam cihaz tüneli",about:"Hakkında",appv:"Uygulama sürümü",logs:"Kayıtlar",clear:"Temizle",copy:"Kopyala",navcon:"Bağlan",navsrv:"Sunucular",navset:"Ayarlar",navlog:"Kayıtlar",quick:"Hızlı takviye",today:"bugün kullanılan",best:"en iyi ping",sess:"oturumlar",fast:"En hızlı sunucuya bağlan",on:"Bağlı",off:"Bağlı değil",idle:"hazır",model:"Uygulama modeli",modeld:"Tüm düzeni değiştirir",help:"Yardım",hadd:"Sunucu ekleme",haddd:"+ Bağlantı ekle ile vless/vmess bağlantısı yapıştırın veya + Abonelik ekle ile abonelik adresi yapıştırın.",hping:"Ping renkleri",hmodes:"Modlar",hmodesd:"Global her şeyi VPN üzerinden geçirir · Doğrudan VPNsiz bağlanır · Otomatik kurallara göre seçer.",hquota:"Kota",hquotad:"Abonelik kartı sağlayıcıdan kalan GB ve günü gösterir.",hkill:"Kill switch",hkilld:"VPN düşerse interneti tamamen keser.",empty:"Henüz sunucu yok — aşağıdan ekleyin",addfirst:"Önce bir sunucu ekleyin",testing:"Tümü test ediliyor…",by:"Oluşturan",lname:"Türkçe",singles:"Tekli sunucular",subsT:"Abonelikler",pinged:"Ping güncellendi",sorted:"Sıralandı",refreshed:"Abonelik yenilendi",cleared:"Temizlendi",copied:"Kopyalandı (demo)",pastelnk:"Gerçek uygulamaya bağlantı yapıştırın",pastesub:"Gerçek uygulamaya abonelik adresi yapıştırın",blur:"Cam bulanıklığı",blurd:"Az ya da çok buzlu cam"}};
+let LANG="en";
+const pages=document.querySelectorAll(".page");
+const navBtns=document.querySelectorAll("nav button");
+function go(i){for(let j=0;j<pages.length;j++){pages[j].classList.toggle("on",i===j)}
+for(let j=0;j<navBtns.length;j++){navBtns[j].classList.toggle("on",i===j)}window.scrollTo(0,0)}
+function setLang(l,silent){if(!I18N[l]){l="en"}LANG=l;const d=I18N[l];
+const all=document.getElementsByTagName("*");
+for(let k=0;k<all.length;k++){const e=all[k];const key=e.getAttribute("data-i");if(key&&d[key]){e.textContent=d[key]}}
+const lb=findOpt("langRow",l);const kids=document.getElementById("langRow").children;
+for(let k=0;k<kids.length;k++){kids[k].classList.toggle("on",kids[k]===lb)}
+document.body.style.direction=(l==="fa"||l==="ar")?"rtl":"ltr";
+document.documentElement.lang=l;
+document.getElementById("stTx").textContent=on?d.on+" ✓":d.off;
+renderSrv();
+store("lang",l);if(!silent){toast(d.lname)}}
+let on=false,sec=0,tm=null,mode="Auto";
+function togglePw(){on=!on;
+document.getElementById("pwBtn").classList.toggle("on",on);
+const s=document.getElementById("stTx");
+s.className="status "+(on?"st-on":"st-off");
+s.textContent=on?I18N[LANG].on+" ✓":I18N[LANG].off;
+if(on){sec=0;tick();tm=setInterval(tick,1000);addLog("(core) connected · "+mode)}
+else{clearInterval(tm);document.getElementById("tmTx").textContent=I18N[LANG].idle;document.getElementById("spTx").textContent="0 KB/s";addLog("(net) disconnected")}}
+function tick(){sec++;const m=String(Math.floor(sec/60)).padStart(2,"0"),x=String(sec%60).padStart(2,"0");
+document.getElementById("tmTx").textContent=m+":"+x;
+document.getElementById("spTx").textContent=800+Math.floor(Math.random()*900)+" KB/s"}
+function setMode(i,silent){mode=i===0?"Global":i===1?"Direct":"Auto";
+const kids=document.getElementById("segRow").children;
+for(let k=0;k<kids.length;k++){kids[k].classList.toggle("on",k===i)}
+document.getElementById("aboutMode").textContent=mode;
+store("mode",i);if(!silent){addLog("(mode) "+mode);toast("Mode: "+mode)}}
+function setTheme(t,b,silent){document.body.setAttribute("data-theme",t);
+const kids=document.getElementById("themeRow").children;
+for(let k=0;k<kids.length;k++){kids[k].classList.toggle("on",kids[k]===b)}
+store("theme",t);if(!silent){addLog("(theme) "+t);toast("Theme: "+t)}}
+function setFont(f,b,silent){document.body.setAttribute("data-font",f);
+const kids=document.getElementById("fontRow").children;
+for(let k=0;k<kids.length;k++){kids[k].classList.toggle("on",kids[k]===b)}
+store("font",f);if(!silent){toast("Font: "+f)}}
+function setModel(m,b,silent){document.body.setAttribute("data-layout",m==="classic"?"balanced":m);
+const pw=document.getElementById("pwBtn");
+const hero=document.querySelector("#pg-con .stage");
+const bar=document.querySelector("#pg-con .combo");
+(m==="nova"?hero:bar).prepend(pw);
+const kids=document.getElementById("modelRow").children;
+for(let k=0;k<kids.length;k++){kids[k].classList.toggle("on",kids[k]===b)}
+store("model",m);if(!silent){addLog("(model) "+m);toast("Model: "+m)}}
+function store(k,v){try{localStorage.setItem("vg_"+k,v)}catch(e){}}
+function load(k){try{return localStorage.getItem("vg_"+k)}catch(e){return null}}
+function findOpt(row,val){const kids=document.getElementById(row).children;for(let k=0;k<kids.length;k++){if((kids[k].getAttribute("onclick")||"").indexOf("'"+val+"'")>=0){return kids[k]}}return null}
+let singles=[
+{f:"🇩🇪",n:"Germany 03",p:"VLESS",ms:64,sel:1},
+{f:"🇫🇮",n:"Finland 02",p:"VMess",ms:150,sel:0}];
+let subs=[
+{name:"VIP Sub",q:"12.4 GB · 23 days",open:false,items:[
+{f:"🇳🇱",n:"Netherlands 01",p:"VLESS",ms:52,sel:0},
+{f:"🇬🇧",n:"UK 04",p:"Hysteria2",ms:96,sel:0},
+{f:"🇹🇷",n:"Turkey 05",p:"Trojan",ms:312,sel:0}]},
+{name:"Free Sub",q:"3.1 GB · 9 days",open:false,items:[
+{f:"🇦🇪",n:"UAE 01",p:"Shadowsocks",ms:450,sel:0},
+{f:"🇫🇷",n:"France 02",p:"VLESS",ms:210,sel:0}]}];
+function pclass(ms){return ms<100?"g2":ms<200?"g":ms<400?"y":"r"}
+function clearSel(){for(let k=0;k<singles.length;k++){singles[k].sel=0}
+for(let g=0;g<subs.length;g++){const it=subs[g].items;for(let k=0;k<it.length;k++){it[k].sel=0}}}
+function findSrv(id){if(id.charAt(0)==="s"){return singles[parseInt(id.slice(2))]}
+const a=id.slice(2).split("-");if(!subs[parseInt(a[0])]){return null}
+return subs[parseInt(a[0])].items[parseInt(a[1])]}
+function updateCur(s){document.getElementById("curFlag").textContent=s.f;
+document.getElementById("curBg").textContent=s.f;
+document.getElementById("curName").textContent=s.n;
+document.getElementById("curProto").textContent=s.p+" · selected"}
+function srvRow(s,id){const pg=s._t?'<span class="ping" style="opacity:.45">···</span>':'<span class="ping '+pclass(s.ms)+'">'+s.ms+'ms</span>';
+return '<div class="srv'+(s.sel?" sel":"")+'" onclick="pickSrv(\''+id+'\')"><span class="flagbg">'+s.f+'</span><span class="sdot"></span><span class="flag">'+s.f+'</span><div><div class="nm">'+s.n+'</div><span class="pill">'+s.p+'</span></div>'+pg+'</div>'}
+function renderSrv(){const d=I18N[LANG];let h="";
+if(!singles.length&&!subs.length){h='<div class="empty" data-i="empty">'+d.empty+'</div>'}
+else{
+h+='<div class="grpT">'+d.singles+'</div>';
+for(let k=0;k<singles.length;k++){h+=srvRow(singles[k],"s-"+k)}
+if(subs.length){h+='<div class="grpT" style="margin-top:8px">'+d.subsT+'</div>'}
+for(let g=0;g<subs.length;g++){const u=subs[g];
+h+='<div class="grph'+(u.open?" open":"")+'" onclick="toggleSub('+g+')"><span class="chev">▶</span><div><div class="nm">'+u.name+'</div><div class="gsub">'+u.items.length+" · "+u.q+'</div></div></div>';
+if(u.open){h+='<div class="gitems">';for(let k=0;k<u.items.length;k++){h+=srvRow(u.items[k],"g-"+g+"-"+k)}h+='</div>'}}}
+document.getElementById("srvList").innerHTML=h;
+const home=document.getElementById("srvListHome");if(home){home.innerHTML=h}}
+function setBlur(v,silent){document.body.style.setProperty("--blur",v+"px");
+const r=document.getElementById("blurRange");if(r&&String(r.value)!==String(v)){r.value=v}
+if(r){const p=(r.value-r.min)/(r.max-r.min)*100;r.style.background="linear-gradient(90deg,var(--acc) "+p+"%,rgba(140,140,150,.35) "+p+"%)"}
+document.getElementById("blurVal").textContent=v;
+store("blur",v)}
+function toggleSub(g){subs[g].open=!subs[g].open;renderSrv()}
+function pickSrv(id){const s=findSrv(id);if(!s){return}clearSel();s.sel=1;updateCur(s);
+renderSrv();addLog("(srv) selected "+s.n);toast(s.n);go(0)}
+function best(){let b=null,bm=1000000;
+for(let k=0;k<singles.length;k++){if(singles[k].ms<bm){bm=singles[k].ms;b="s-"+k}}
+for(let g=0;g<subs.length;g++){const it=subs[g].items;for(let k=0;k<it.length;k++){if(it[k].ms<bm){bm=it[k].ms;b="g-"+g+"-"+k}}}
+return b}
+let pingBusy=false;
+function pingAll(q,done){const d=I18N[LANG];const items=[];
+for(let k=0;k<singles.length;k++){items.push(singles[k])}
+for(let g=0;g<subs.length;g++){const it=subs[g].items;for(let k=0;k<it.length;k++){items.push(it[k])}}
+if(!items.length){if(!q){toast(d.addfirst)}return}
+if(pingBusy){return}pingBusy=true;
+for(let k=0;k<items.length;k++){items[k]._t=1}renderSrv();
+let i=0;
+function step(){if(i>=items.length){pingBusy=false;
+const s=findSrv(best());const tb=document.getElementById("tBest");tb.textContent=s.ms+" ms";tb.className=pclass(s.ms);
+renderSrv();addLog("(net) ping test done");if(!q){toast(d.pinged)}if(done){done()}return}
+const s=items[i];s._t=0;
+const base=s._base||s.ms;s.ms=Math.max(18,Math.round(base+(Math.random()*36-18)));s._base=s.ms;
+renderSrv();i++;setTimeout(step,160)}
+setTimeout(step,250)}
+function sortPing(){const d=I18N[LANG];singles.sort((a,b)=>a.ms-b.ms);
+for(let g=0;g<subs.length;g++){subs[g].items.sort((a,b)=>a.ms-b.ms)}
+renderSrv();addLog("(net) sorted by ping");toast(d.sorted)}
+function refreshSub(){addLog("(sub) refreshed");toast(I18N[LANG].refreshed)}
+function fastest(){const d=I18N[LANG];const b=best();if(!b){toast(d.addfirst);go(1);return}
+if(pingBusy){toast(d.testing);return}
+toast(d.testing);pingAll(1,function(){const c=best();const s=findSrv(c);clearSel();s.sel=1;updateCur(s);
+renderSrv();if(!on){togglePw()}addLog("(fast) fastest: "+s.n+" "+s.ms+"ms");toast(s.n)})}
+function addLink(){addLog("(srv) link added");toast(I18N[LANG].pastelnk)}
+function addSub(){addLog("(sub) subscription added");toast(I18N[LANG].pastesub)}
+function clearLog(){document.getElementById("logBox").innerHTML="";toast(I18N[LANG].cleared)}
+function copyLog(){toast(I18N[LANG].copied)}
+function addLog(m){const b=document.getElementById("logBox");const d=document.createElement("div");d.textContent=m;b.prepend(d)}
+function toast(m){const t=document.getElementById("toast");t.textContent=m;t.style.display="block";setTimeout(()=>t.style.display="none",1600)}
+window.addEventListener("scroll",()=>{const y=window.scrollY>10;
+document.getElementById("hdr").classList.toggle("scrolled",y);
+const sh=document.getElementById("srvHead");if(sh){sh.classList.toggle("scrolled",y)}});
+(function(){const t=load("theme")||"golden",f=load("font")||"system",m=load("model")||"stats",l=load("lang")||"en",md=load("mode");
+if(!I18N[l]){l="en"}
+setTheme(t,findOpt("themeRow",t),1);setFont(f,findOpt("fontRow",f),1);
+if(["classic","list","hero","stats","nova"].indexOf(m)<0){m="stats"}
+setModel(m,findOpt("modelRow",m),1);
+if(md!==null&&md!==""){setMode(parseInt(md),1)}
+const bl=load("blur");if(bl!==null&&bl!==""){setBlur(parseInt(bl),1)}
+setLang(l,1);renderSrv()})();
+</script>
+<script>
+(function(){
+if(typeof window.VGlass==="undefined"){return}
+function J(s){try{return JSON.parse(s)}catch(e){return null}}
+srvRow=function(s,id){var pg=(s._t||s.ms<0)?'<span class="ping" style="opacity:.45">···</span>':'<span class="ping '+pclass(s.ms)+'">'+s.ms+'ms</span>';
+return '<div class="srv'+(s.sel?" sel":"")+'" onclick="pickSrv(\''+id+'\')"><span class="flagbg">'+s.f+'</span><span class="sdot"></span><span class="flag">'+s.f+'</span><div><div class="nm">'+s.n+'</div><span class="pill">'+s.p+'</span></div>'+pg+'</div>'};
+function ensureSel(){var f=null;
+for(var k=0;k<singles.length;k++){if(singles[k].sel)return}
+for(var g=0;g<subs.length;g++){var it=subs[g].items;for(var k2=0;k2<it.length;k2++){if(it[k2].sel)return}}
+if(singles.length)f={s:singles[0],id:"s-0"};
+else if(subs.length&&subs[0].items.length)f={s:subs[0].items[0],id:"g-0-0"};
+if(f){window.VGlass.pick(f.s._bid);clearSel();f.s.sel=1;updateCur(f.s)}}
+function reloadServers(){var gd=J(window.VGlass.getServers());if(!gd)return;
+singles=gd.singles||[];subs=gd.subs||[];ensureSel();
+var cur=null;for(var k=0;k<singles.length&&!cur;k++){if(singles[k].sel)cur=singles[k]}
+for(var g=0;g<subs.length&&!cur;g++){var it=subs[g].items;for(var k2=0;k2<it.length&&!cur;k2++){if(it[k2].sel)cur=it[k2]}}
+if(cur)updateCur(cur);renderSrv()}
+function syncLogs(){var b=document.getElementById("logBox");if(!b)return;b.innerHTML="";
+var lines=String(window.VGlass.appLogs()).split("\n");
+for(var i=0;i<lines.length;i++){var d=document.createElement("div");d.textContent=lines[i];b.appendChild(d)}}
+function syncMeta(){var ai=J(window.VGlass.appInfo());
+if(ai){var vt=document.getElementById("verTop");if(vt)vt.textContent=ai.app;
+var va=document.getElementById("verAbout");if(va)va.textContent=ai.app;
+var ca=document.getElementById("coreAbout");if(ca)ca.textContent=ai.core}
+var q=J(window.VGlass.quota());
+if(q&&q.has){document.getElementById("subBig").textContent=q.big;
+var sv=document.getElementById("subVol");sv.style.display="";sv.textContent=q.vol;
+var sd=document.getElementById("subDays");sd.style.display="";sd.textContent=q.days;
+document.getElementById("subBar").style.width=Math.round(q.frac*100)+"%"}else{
+document.getElementById("subBig").textContent="—";
+document.getElementById("subVol").style.display="none";
+document.getElementById("subDays").style.display="none";
+document.getElementById("subBar").style.width="0%"}
+var t=J(window.VGlass.tiles());
+if(t){document.getElementById("tToday").textContent=t.today;
+document.getElementById("tSess").textContent=String(t.sess);
+if(t.best>=0){var tb=document.getElementById("tBest");tb.textContent=t.best+" ms";tb.className=pclass(t.best)}}
+syncLogs()}
+var _go=go;
+go=function(i){_go(i);if(i===3)syncLogs()};
+pickSrv=function(id){var s=findSrv(id);if(!s||!s._bid)return;window.VGlass.pick(s._bid);
+reloadServers();var s2=findSrv(id);if(s2){clearSel();s2.sel=1;updateCur(s2);renderSrv();addLog("(srv) selected "+s2.n);toast(s2.n)}_go(0)};
+pingAll=function(q,done){var d=I18N[LANG];var items=[];
+for(var k=0;k<singles.length;k++)items.push(singles[k]);
+for(var g=0;g<subs.length;g++){var it=subs[g].items;for(var k2=0;k2<it.length;k2++)items.push(it[k2])}
+if(!items.length){if(!q)toast(d.addfirst);if(done)done();return}
+if(pingBusy)return;pingBusy=true;
+for(var k3=0;k3<items.length;k3++)items[k3]._t=1;renderSrv();
+var res=J(window.VGlass.pingAll())||{};var i=0;
+(function step(){if(i>=items.length){pingBusy=false;
+var b=best();var s=b?findSrv(b):null;var tb=document.getElementById("tBest");
+if(s&&s.ms>=0){tb.textContent=s.ms+" ms";tb.className=pclass(s.ms)}
+renderSrv();addLog("(net) ping test done");if(!q)toast(d.pinged);if(done)done();return}
+var s2=items[i];var v=res[s2._bid];s2._t=0;if(typeof v==="number")s2.ms=v;
+renderSrv();i++;setTimeout(step,90)})()};
+function setOn(v){on=v;document.getElementById("pwBtn").classList.toggle("on",v);
+var s=document.getElementById("stTx");s.className="status "+(v?"st-on":"st-off");
+s.textContent=v?I18N[LANG].on+" ✓":I18N[LANG].off;
+if(!v){document.getElementById("tmTx").textContent=I18N[LANG].idle;
+document.getElementById("spTx").textContent="0 KB/s"}}
+var lastErr="";
+function poll(){var st=J(window.VGlass.getState());if(!st)return;
+if(st.connected&&!on)setOn(true);
+if(st.connected){var m=String(Math.floor(st.secs/60)).padStart(2,"0"),x=String(st.secs%60).padStart(2,"0");
+document.getElementById("tmTx").textContent=m+":"+x;
+document.getElementById("spTx").textContent=st.speed}
+else{if(on)setOn(false);
+if(st.error&&st.error!==lastErr){lastErr=st.error;addLog("(net) "+st.error);toast(st.error)}}}
+togglePw=function(){if(on){window.VGlass.disconnect();setOn(false);addLog("(net) disconnected")}
+else{var r=String(window.VGlass.connect());
+if(r==="NEED_PERMISSION"){toast("VPN permission — allow in system dialog");addLog("(net) waiting for VPN permission")}
+else if(r.indexOf("ok")===0){setOn(true);lastErr="";addLog("(core) connected")}
+else{addLog("(net) "+r);toast(r)}}};
+fastest=function(){var d=I18N[LANG];
+pingAll(1,function(){var c=best();if(!c){toast(d.addfirst);go(1);return}
+var s=findSrv(c);if(!s||!s._bid)return;window.VGlass.pick(s._bid);
+var r=String(window.VGlass.connect());
+if(r.indexOf("ok")===0){setOn(true);lastErr="";addLog("(fast) fastest: "+s.n);toast(s.n)}
+else{addLog("(net) "+r);toast(r)}renderSrv()})};
+addLink=function(){var l=prompt("Paste vless / vmess / trojan / ss link:","");
+if(!l)return;var r=String(window.VGlass.addLink(l));
+if(r.indexOf("ok:")===0){reloadServers();syncMeta();addLog("(srv) "+r.slice(3));toast(r.slice(3))}
+else{toast(r);addLog("(srv) "+r)}};
+addSub=function(){var u=prompt("Paste subscription URL:","");
+if(!u)return;toast(I18N[LANG].testing);var r=String(window.VGlass.addSub(u));
+if(r.indexOf("ok:")===0){reloadServers();syncMeta();addLog("(sub) "+r.slice(3));toast(r.slice(3))}
+else{toast(r);addLog("(sub) "+r)}};
+refreshSub=function(){var r=String(window.VGlass.refreshSub());
+if(r.indexOf("ok:")===0){reloadServers();syncMeta();addLog("(sub) "+r.slice(3))}
+else if(r!=="none"){addLog("(sub) "+r)}toast(r==="none"?I18N[LANG].refreshed:r)};
+var _sortPing=sortPing;
+sortPing=function(){_sortPing();
+var ids=[];for(var k=0;k<singles.length;k++){if(singles[k]._bid)ids.push(singles[k]._bid)}
+for(var g=0;g<subs.length;g++){var it=subs[g].items;for(var k2=0;k2<it.length;k2++){if(it[k2]._bid)ids.push(it[k2]._bid)}}
+window.VGlass.saveOrder(ids.join(","))};
+clearLog=function(){window.VGlass.clearLogs();var b=document.getElementById("logBox");if(b)b.innerHTML="";toast(I18N[LANG].cleared)};
+copyLog=function(){var b=document.getElementById("logBox");var t=b?(b.innerText||""):"";
+window.VGlass.copyLog(t);toast(I18N[LANG].copy)};
+reloadServers();syncMeta();setInterval(poll,1000);poll();
+})();
+</script>
+</body>
+</html>

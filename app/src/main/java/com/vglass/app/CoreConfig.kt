@@ -54,7 +54,7 @@ object CoreConfig {
                 .put("type", "tun")
                 .put("tag", "tun-in")
                 .put("interface_name", "tun0")
-                .put("inet4_address", "10.8.0.2/32")
+                .put("address", JSONArray().put("10.8.0.2/32"))
                 .put("mtu", 9000)
                 .put("auto_route", true)
                 .put("strict_route", false)
