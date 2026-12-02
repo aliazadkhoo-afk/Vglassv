@@ -12,8 +12,8 @@ android {
         applicationId = "com.vglass.app"
         minSdk = 26
         targetSdk = 34
-        versionCode = 35
-        versionName = "0.2.35"
+        versionCode = 36
+        versionName = "0.2.36"
     }
 
     buildTypes {
