@@ -18,6 +18,7 @@ object CoreConfig {
     fun build(ctx: Context, s: VServer): Result? {
         val link = s.link.trim()
         if (!link.contains("://")) return null
+        if (isUnsupportedTransport(link)) return null
         val proxy: JSONObject = when {
             link.startsWith("vless://", true) -> vless(link) ?: return null
             link.startsWith("vmess://", true) -> vmess(link) ?: return null
@@ -73,6 +74,21 @@ object CoreConfig {
     }
 
     // ---------- helpers ----------
+    /** sing-box has no xhttp transport (Xray-only): refuse fast with a clear message. */
+    private fun isUnsupportedTransport(link: String): Boolean {
+        val l = link.lowercase()
+        if (l.contains("type=xhttp") || l.contains("net=xhttp")) return true
+        if (l.startsWith("vmess://")) {
+            return try {
+                var b64 = link.substringAfter("://").substringBefore("#").trim()
+                    .replace('-', '+').replace('_', '/')
+                while (b64.length % 4 != 0) b64 += "="
+                JSONObject(String(Base64.decode(b64, Base64.DEFAULT))).optString("net").lowercase() == "xhttp"
+            } catch (_: Exception) { false }
+        }
+        return false
+    }
+
 
     private fun q(link: String): Map<String, String> {
         val out = mutableMapOf<String, String>()
