@@ -56,7 +56,7 @@ class VGlassVpnService : VpnService() {
                     stopVpn()
                     return START_NOT_STICKY
                 }
-                startVpn(config)
+                Thread { startVpn(config) }.start()
                 return START_STICKY
             }
         }

@@ -156,9 +156,7 @@ func (p *platformImpl) OpenInterface(options *tun.Options, platformOptions optio
 	if len(options.IncludeAndroidUser) > 0 {
 		return nil, fmt.Errorf("android_user unsupported")
 	}
-	mu.Lock()
 	fd := storedTunFd
-	mu.Unlock()
 	if fd < 0 {
 		return nil, fmt.Errorf("no tun fd")
 	}
